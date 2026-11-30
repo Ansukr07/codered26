@@ -11,7 +11,6 @@ const pageLinks = [
   ['partners', 'Partners'],
   ['prizes', 'Prizes'],
   ['schedule', 'Schedule'],
-  ['previous-editions', 'Previous Editions'],
   ['team', 'Team'],
   ['faq', 'FAQ'],
 ];
