@@ -11,8 +11,11 @@ import RegisterButton, { REGISTER_URL } from './components/RegisterButton'
 import TeamPage from './TeamPage.jsx'
 import TrackDetailPage from './TrackDetailPage.jsx'
 import TrackProblemsPage from './TrackProblemsPage.jsx'
+import ResultsPage from './ResultsPage.jsx'
+import TrackResultsPage from './TrackResultsPage.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 import { getTrackRoute } from './trackData.js'
+import { getResultsRoute } from './resultsData.js'
 import { pages, updateSeo } from './seo.js'
 
 const base = '/codered2026/codered2026'
@@ -44,7 +47,7 @@ const a = minRadius;
 const b = maxRadius - minRadius;
 const I_max = a * 1 + (b / 2) * 1 * 1;
 
-const pageNames = ['home', 'about', 'tracks', 'participant-perks', 'perks', 'prizes', 'prize-split', 'schedule', 'previous-editions', 'partners', 'faq', 'team'];
+const pageNames = ['home', 'about', 'tracks', 'results', 'participant-perks', 'perks', 'prizes', 'prize-split', 'schedule', 'previous-editions', 'partners', 'faq', 'team'];
 
 function pageFromLocation() {
   if (typeof window === 'undefined') return 'home';
@@ -55,7 +58,7 @@ function pageFromLocation() {
     const cleanPath = page === 'home' ? '/' : `/${page}`;
     window.history.replaceState(null, '', `${cleanPath}${window.location.search}`);
   }
-  return pageNames.includes(page) || getTrackRoute(page) ? page : 'notFound';
+  return pageNames.includes(page) || getTrackRoute(page) || getResultsRoute(page) ? page : 'notFound';
 }
 
 const bgColors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e'];
@@ -113,8 +116,12 @@ function PageContent({ initialPage, initialTeamPage }) {
   const [currentPage, setCurrentPage] = useState(() => initialPage || pageFromLocation());
   const trackRoute = getTrackRoute(currentPage);
   const selectedTrack = trackRoute?.track;
+  const resultsRoute = getResultsRoute(currentPage);
+  const isResultsPage = currentPage === 'results' || Boolean(resultsRoute);
   const [openFaq, setOpenFaq] = useState(null)
   const dialog = useRef(null)
+  const resultsDialog = useRef(null)
+  const hasShownResultsPopup = useRef(false)
   const appRef = useRef(null)
 
   const navigatePage = (page) => {
@@ -174,6 +181,22 @@ function PageContent({ initialPage, initialTeamPage }) {
     updateSeo(currentPage);
   }, [currentPage]);
   useEffect(() => {
+    if (currentPage !== 'home' || hasShownResultsPopup.current) return;
+    const openResultsPopup = () => {
+      if (hasShownResultsPopup.current) return;
+      hasShownResultsPopup.current = true;
+      if (resultsDialog.current && !resultsDialog.current.open) {
+        resultsDialog.current.showModal();
+      }
+    };
+    if (!document.documentElement.classList.contains('preloader-active')) {
+      openResultsPopup();
+      return;
+    }
+    window.addEventListener('preloaderComplete', openResultsPopup, { once: true });
+    return () => window.removeEventListener('preloaderComplete', openResultsPopup);
+  }, [currentPage]);
+  useEffect(() => {
     const goTo404 = () => navigatePage('notFound');
     window.addEventListener('navigate-to-404', goTo404);
     return () => window.removeEventListener('navigate-to-404', goTo404);
@@ -194,12 +217,12 @@ function PageContent({ initialPage, initialTeamPage }) {
   }, [currentPage]);
 
   return <>
-    <div ref={appRef} className={`app-page app-page--${selectedTrack ? 'track-detail' : currentPage}`}>
-            <Navbar activePage={selectedTrack ? 'tracks' : currentPage} onNavigate={navigatePage} />
+    <div ref={appRef} className={`app-page app-page--${selectedTrack || isResultsPage ? 'track-detail' : currentPage}`}>
+            <Navbar activePage={isResultsPage ? 'results' : selectedTrack ? 'tracks' : currentPage} onNavigate={navigatePage} />
       <main id="main">
-        {currentPage !== 'home' && currentPage !== 'team' && currentPage !== 'notFound' && !selectedTrack && <h1 className="sr-only">{pages[currentPage].title}</h1>}
+        {currentPage !== 'home' && currentPage !== 'team' && currentPage !== 'notFound' && !selectedTrack && !isResultsPage && <h1 className="sr-only">{pages[currentPage].title}</h1>}
         {currentPage === 'notFound' && <NotFoundPage onNavigate={navigatePage} />}
-        {currentPage !== 'notFound' && (trackRoute?.kind === 'problems' || trackRoute?.kind === 'overview' || trackRoute?.brief?.isPending ? <TrackProblemsPage key={currentPage} track={selectedTrack} onNavigate={navigatePage} /> : selectedTrack ? <TrackDetailPage key={currentPage} track={trackRoute.brief} parentTrack={selectedTrack} onNavigate={navigatePage} /> : currentPage === 'team' ? <Suspense fallback={<div className="team-page-loading" aria-label="Loading team page" />}><TeamComponent /></Suspense> : <EditorialSections key={currentPage} page={currentPage} onNavigate={navigatePage} />)}
+        {currentPage !== 'notFound' && (currentPage === 'results' ? <ResultsPage onNavigate={navigatePage} /> : resultsRoute ? <TrackResultsPage key={currentPage} track={resultsRoute.track} onNavigate={navigatePage} /> : trackRoute?.kind === 'problems' || trackRoute?.kind === 'overview' || trackRoute?.brief?.isPending ? <TrackProblemsPage key={currentPage} track={selectedTrack} onNavigate={navigatePage} /> : selectedTrack ? <TrackDetailPage key={currentPage} track={trackRoute.brief} parentTrack={selectedTrack} onNavigate={navigatePage} /> : currentPage === 'team' ? <Suspense fallback={<div className="team-page-loading" aria-label="Loading team page" />}><TeamComponent /></Suspense> : <EditorialSections key={currentPage} page={currentPage} onNavigate={navigatePage} />)}
         {['home', 'faq'].includes(currentPage) && <section id="faqs" className="section faq" style={{ padding: '94px 6% 150px' }}>
             <noscript><dl>{questions.map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}</dl></noscript>
             <div className="faq-grid">
@@ -279,6 +302,14 @@ function PageContent({ initialPage, initialTeamPage }) {
         </div>
       </footer>
       <dialog ref={dialog} aria-labelledby="registration-title" className="registration-dialog" onClick={e => { if (e.target === dialog.current) dialog.current.close() }}><button className="dialog-close" onClick={() => dialog.current.close()} aria-label="Close registration details">×</button><img src={art('Artboard 1 copy')} alt="" /><span className="eyebrow">CODE RED ’26</span><h2 id="registration-title">Build in 24 hours.<br /><span className="script red">Go beyond.</span></h2><p>Registration opens on 14 November and closes on 4 December. Submit your idea as a PPT for Round 1.</p><p className="dialog-note">Grand finale dates: 28–29 December 2026. Venue: BMSIT&amp;M.</p><button className="button primary" onClick={() => dialog.current.close()}>Got it <span>↗</span></button></dialog>
+      <dialog ref={resultsDialog} aria-labelledby="results-popup-title" className="registration-dialog" onClick={e => { if (e.target === resultsDialog.current) resultsDialog.current.close() }}>
+        <button className="dialog-close" onClick={() => resultsDialog.current.close()} aria-label="Close results announcement">×</button>
+        <span className="eyebrow">CODE RED ’26 · ROUND 1</span>
+        <h2 id="results-popup-title">Round 1 Results<br /><span className="script red">are live.</span></h2>
+        <p>Shortlisted teams for Round 1 have been published across tracks. Check your track results now.</p>
+        <p className="dialog-note">Team leaders will receive next-round details and the WhatsApp link via email.</p>
+        <button className="button primary" onClick={() => { resultsDialog.current.close(); navigatePage('results'); }}>View Results <span>↗</span></button>
+      </dialog>
     </div>
   </>
 }

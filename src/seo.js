@@ -1,4 +1,5 @@
 import { trackRoutes } from './trackData.js'
+import { resultsRoutes } from './resultsData.js'
 
 export const siteUrl = 'https://www.codered26.xyz'
 export const browserTabTitle = 'Code Red 2026 | National Level Hackathon in Bengaluru | BMSIT&M'
@@ -14,9 +15,15 @@ export const pages = {
     description: (route.brief || route.track).summary,
     isMock: (route.brief || route.track).isMock,
   }])),
+  ...Object.fromEntries(resultsRoutes.map(route => [route.page, {
+    path: route.path,
+    title: `${route.track.title} Results — ${route.track.startupParent ? 'Startup Track' : `Track ${route.track.numeral}`} | Code Red 2026`,
+    description: `Official Code Red 2026 shortlisted teams, finalists, and winners for the ${route.track.title} track.`,
+  }])),
   home: { path: '/', title: 'Code Red 2026 | National Level Hackathon in Bengaluru | BMSIT&M', description: 'Join Code Red 2026, E-Cell BMSIT&M’s national 24-hour product sprint in Bengaluru on 28–29 December. Teams of 3–4 compete for a ₹2,25,000+ prize pool.' },
   about: { path: '/about', title: 'About Code Red 2026 | BMSIT&M Product Sprint', description: 'Discover Code Red 2026 at BMSIT&M, Bengaluru: a national student product development sprint, online selection rounds and a 24-hour offline finale.' },
   tracks: { path: '/tracks', title: 'Tracks & Challenges | Code Red 2026', description: 'Explore Niveus Solutions, Cassette Labs, Agnes AI, XP Robotics, Unisys and Startup Track. Startup companies include Think Robotics, MyStartupWave, Sahasranshu Technologies and Galent.' },
+  results: { path: '/results', title: 'Track Results | Code Red 2026', description: 'View official Code Red 2026 results, shortlisted teams, finalists, and winners across all challenge tracks.' },
   prizes: { path: '/prizes', title: '₹2,25,000+ Prize Pool | Code Red 2026', description: 'See prizes and awards for Code Red 2026, the national 24-hour product development sprint at BMSIT&M, Bengaluru, with a total ₹2,25,000+ prize pool.' },
   'participant-perks': { path: '/participant-perks', title: 'Exclusive Participant Perks | Code Red 2026', description: 'Explore exclusive AI credits, custom model training, .XYZ domains, and Fueler portfolio tools available to Code Red 2026 participants.' },
   perks: { path: '/perks', title: 'Exclusive Participant Perks | Code Red 2026', description: 'Explore exclusive AI credits, custom model training, .XYZ domains, and Fueler portfolio tools available to Code Red 2026 participants.' },
