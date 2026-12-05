@@ -44,6 +44,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
       if (!query) return true
       return (
         team.name.toLowerCase().includes(query) ||
+        (team.leader && team.leader.toLowerCase().includes(query)) ||
         (team.id && team.id.toLowerCase().includes(query)) ||
         (team.ps && team.ps.toLowerCase().includes(query))
       )
@@ -51,6 +52,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 
   const hasTeamIds = filteredTeams.some((team) => Boolean(team.id))
+  const hasLeaderColumn = teams.some((team) => Boolean(team.leader))
   const hasPsColumn = filteredTeams.some((team) => Boolean(team.ps))
 
   return (
@@ -155,7 +157,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
                     type="search"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Search by team name or ID..."
+                    placeholder="Search by team or leader name..."
                   />
                 </label>
                 {problemOptions.length > 1 && (
@@ -216,6 +218,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
                       <th scope="col">#</th>
                       {hasTeamIds && <th scope="col">Team ID</th>}
                       <th scope="col">Team Name</th>
+                      {hasLeaderColumn && <th scope="col" className="results-th-leader">Team Leader</th>}
                       {hasPsColumn && (
                         <th scope="col" className="results-th-ps">
                           <span className="results-ps-full">Problem Statement</span>
@@ -232,6 +235,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
                           <td data-label="#">{String(index + 1).padStart(2, '0')}</td>
                           {hasTeamIds && <td data-label="Team ID" className="results-cell-mono">{team.id}</td>}
                           <td data-label="Team Name" className="results-cell-name">{team.name}</td>
+                          {hasLeaderColumn && <td data-label="Team Leader" className="results-cell-leader">{team.leader || '—'}</td>}
                           {hasPsColumn && (
                             <td data-label="Problem Statement" className="results-cell-ps">
                               <span className="results-ps-full">{team.ps}</span>
