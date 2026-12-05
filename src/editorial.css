@@ -331,9 +331,9 @@ html:not(.preloader-active) .anim-slide-up.is-visible {
   .shift-rail-intro .shift-venturex-desc{font-size:14px;line-height:1.4;margin-bottom:18px}
 }
 @media(max-width:700px){
-  #home .shift-hero-topline{padding-left:clamp(70px,22vw,95px)}
-  #home .shift-hero-presented{font-size:clamp(11px,3.2vw,16px)}
-  #home .shift-hero-presented,#home .shift-hero-text-wrapper{top:50px}
+  #home .shift-hero-topline{margin-bottom:12px}
+  #home .shift-hero-presented{font-size:clamp(11px,3.2vw,16px);margin-bottom:16px}
+  #home .shift-hero-presented,#home .shift-hero-text-wrapper{top:10px}
   #home .shift-hero-bottom-action{flex-direction:column;align-items:flex-start;gap:20px}
   #home .shift-hero-slogan{display:none}
   #home .shift-hero-bottom-action .new-register-btn{align-self:center;max-width:100%}

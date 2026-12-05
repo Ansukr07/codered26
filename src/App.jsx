@@ -313,8 +313,8 @@ function PageContent({ initialPage, initialTeamPage }) {
         </div>
         <div className="results-popup-body">
           <h2 id="results-popup-title">Round 1 Results<br /><span className="results-popup-accent">are live.</span></h2>
-          <p>Shortlisted teams for Round 1 have been published across tracks. Check your track results now.</p>
-          <p className="results-popup-note">Unisys Track results will be announced later. Team leaders will receive next-round details and the WhatsApp link via email.</p>
+          <p>Round 1 shortlists are out. Check your track results.</p>
+          <p className="results-popup-note">Unisys results are coming later. Team leaders will get next-round details and the WhatsApp link by email.</p>
           <button type="button" className="results-popup-cta" onClick={() => { resultsDialog.current.close(); navigatePage('results'); }}>
             <span>View Results</span>
             <DotArrowSVG />
