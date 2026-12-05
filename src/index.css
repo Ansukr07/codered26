@@ -1,6 +1,6 @@
 /* === Mobile overflow kill === */
 html, body, #root {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
   overscroll-behavior-x: none;
 }
