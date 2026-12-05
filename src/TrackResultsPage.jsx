@@ -212,7 +212,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
               </div>
             ) : (
               <div className="results-table-wrap">
-                <table className="results-table">
+                <table className={`results-table results-table--${2 + Number(hasTeamIds) + Number(hasLeaderColumn) + Number(hasPsColumn)}-columns`}>
                   <thead>
                     <tr>
                       <th scope="col">#</th>

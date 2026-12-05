@@ -220,8 +220,54 @@
 .results-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   text-align: left;
   font-size: 16px;
+}
+
+/* Keep the index compact and give the actual team details the useful space. */
+.results-table th:first-child,
+.results-table td:first-child {
+  width: 6%;
+}
+
+.results-table--3-columns th:not(:first-child),
+.results-table--3-columns td:not(:first-child) {
+  width: 47%;
+}
+
+.results-table--4-columns th:nth-child(2),
+.results-table--4-columns td:nth-child(2) {
+  width: 18%;
+}
+
+.results-table--4-columns th:nth-child(n + 3),
+.results-table--4-columns td:nth-child(n + 3) {
+  width: 38%;
+}
+
+.results-table--5-columns th:nth-child(2),
+.results-table--5-columns td:nth-child(2) {
+  width: 16%;
+}
+
+.results-table--5-columns th:nth-child(3),
+.results-table--5-columns td:nth-child(3) {
+  width: 30%;
+}
+
+.results-table--5-columns th:nth-child(4),
+.results-table--5-columns td:nth-child(4) {
+  width: 28%;
+}
+
+.results-table--5-columns th:nth-child(5),
+.results-table--5-columns td:nth-child(5) {
+  width: 20%;
+}
+
+.results-table td {
+  overflow-wrap: anywhere;
 }
 
 .results-table thead th {
@@ -370,6 +416,13 @@
 }
 
 @media (max-width: 700px) {
+  .results-table {
+    table-layout: auto;
+  }
+  .results-table th,
+  .results-table td {
+    width: auto !important;
+  }
   .results-index-row {
     grid-template-columns: 44px minmax(0, 1fr) auto;
     gap: 14px;
