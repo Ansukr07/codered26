@@ -260,6 +260,12 @@ const trackResultsBySlug = {
           { name: 'VISION' },
           { name: 'MARSZ' },
           { name: 'RIZEN' },
+          { name: 'Matrix' },
+          { name: 'Ryan' },
+          { name: 'NamrataNation' },
+          { name: 'TEAM QuadCore313' },
+          { name: 'TrojanHorse' },
+          { name: 'ColdBoot' },
         ],
       },
       'round-2': {
