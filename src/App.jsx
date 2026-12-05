@@ -8,6 +8,7 @@ import Navbar from './Navbar.jsx'
 import EditorialSections from './EditorialSections.jsx'
 import './routes.css'
 import RegisterButton, { REGISTER_URL } from './components/RegisterButton'
+import { DotArrowSVG } from './TracksAndPrizes.jsx'
 import TeamPage from './TeamPage.jsx'
 import TrackDetailPage from './TrackDetailPage.jsx'
 import TrackProblemsPage from './TrackProblemsPage.jsx'
@@ -302,13 +303,23 @@ function PageContent({ initialPage, initialTeamPage }) {
         </div>
       </footer>
       <dialog ref={dialog} aria-labelledby="registration-title" className="registration-dialog" onClick={e => { if (e.target === dialog.current) dialog.current.close() }}><button className="dialog-close" onClick={() => dialog.current.close()} aria-label="Close registration details">×</button><img src={art('Artboard 1 copy')} alt="" /><span className="eyebrow">CODE RED ’26</span><h2 id="registration-title">Build in 24 hours.<br /><span className="script red">Go beyond.</span></h2><p>Registration opens on 14 November and closes on 4 December. Submit your idea as a PPT for Round 1.</p><p className="dialog-note">Grand finale dates: 28–29 December 2026. Venue: BMSIT&amp;M.</p><button className="button primary" onClick={() => dialog.current.close()}>Got it <span>↗</span></button></dialog>
-      <dialog ref={resultsDialog} aria-labelledby="results-popup-title" className="registration-dialog" onClick={e => { if (e.target === resultsDialog.current) resultsDialog.current.close() }}>
-        <button className="dialog-close" onClick={() => resultsDialog.current.close()} aria-label="Close results announcement">×</button>
-        <span className="eyebrow">CODE RED ’26 · ROUND 1</span>
-        <h2 id="results-popup-title">Round 1 Results<br /><span className="script red">are live.</span></h2>
-        <p>Shortlisted teams for Round 1 have been published across tracks. Check your track results now.</p>
-        <p className="dialog-note">Team leaders will receive next-round details and the WhatsApp link via email.</p>
-        <button className="button primary" onClick={() => { resultsDialog.current.close(); navigatePage('results'); }}>View Results <span>↗</span></button>
+      <dialog ref={resultsDialog} aria-labelledby="results-popup-title" className="results-popup-dialog" onClick={e => { if (e.target === resultsDialog.current) resultsDialog.current.close() }}>
+        <div className="results-popup-top">
+          <span className="results-popup-eyebrow">
+            <span className="results-popup-dot" aria-hidden="true" />
+            CODE RED ’26 · ROUND 1
+          </span>
+          <button type="button" className="results-popup-close" onClick={() => resultsDialog.current.close()} aria-label="Close results announcement">×</button>
+        </div>
+        <div className="results-popup-body">
+          <h2 id="results-popup-title">Round 1 Results<br /><span className="results-popup-accent">are live.</span></h2>
+          <p>Shortlisted teams for Round 1 have been published across tracks. Check your track results now.</p>
+          <p className="results-popup-note">Unisys Track results will be announced later. Team leaders will receive next-round details and the WhatsApp link via email.</p>
+          <button type="button" className="results-popup-cta" onClick={() => { resultsDialog.current.close(); navigatePage('results'); }}>
+            <span>View Results</span>
+            <DotArrowSVG />
+          </button>
+        </div>
       </dialog>
     </div>
   </>

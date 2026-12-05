@@ -58,6 +58,12 @@ const trackResultsBySlug = {
           { name: 'Veronica Protocol', ps: 'PS 02 · AI Incident Investigation' },
           { name: 'TENET', ps: 'PS 02 · AI Incident Investigation' },
           { name: 'winter is coming', ps: 'PS 02 · AI Incident Investigation' },
+          { name: 'Respawn', ps: 'PS 02 · AI Incident Investigation' },
+          { name: 'Doombots', ps: 'PS 02 · AI Incident Investigation' },
+          { name: 'Team Mouse', ps: 'PS 02 · AI Incident Investigation' },
+          { name: 'deadline destroyers', ps: 'PS 02 · AI Incident Investigation' },
+          { name: 'Orbito Core', ps: 'PS 02 · AI Incident Investigation' },
+          { name: 'Apex', ps: 'PS 02 · AI Incident Investigation' },
         ],
       },
       'round-2': {

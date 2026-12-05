@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { DotArrowSVG } from './TracksAndPrizes.jsx'
 import { useBriefReveals } from './trackMotion.js'
-import { mainResultTracks, getResultsLinkForTrack, getTrackShortlistCount } from './resultsData.js'
+import { mainResultTracks, getResultsLinkForTrack } from './resultsData.js'
 import './track-detail.css'
 import './track-problems.css'
 import './results-page.css'
@@ -41,7 +41,6 @@ export default function ResultsPage({ onNavigate }) {
           <ol ref={listRef} className="results-index-list">
             {mainResultTracks.map((track) => {
               const { page, path } = getResultsLinkForTrack(track)
-              const count = getTrackShortlistCount(track)
               return (
                 <li key={track.slug}>
                   <a
@@ -57,11 +56,6 @@ export default function ResultsPage({ onNavigate }) {
                       {track.title}
                     </h3>
                     <span className="results-index-right">
-                      {count > 0 && (
-                        <span className="results-index-count">
-                          {String(count).padStart(2, '0')} Shortlisted
-                        </span>
-                      )}
                       <span className="results-index-arrow" aria-hidden="true">
                         <DotArrowSVG />
                       </span>

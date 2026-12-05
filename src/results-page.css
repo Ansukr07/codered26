@@ -58,17 +58,6 @@
   gap: 20px;
 }
 
-.results-index-count {
-  font: 500 12px/1.4 Consolas, monospace;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  color: #5d5650;
-  padding: 6px 12px;
-  border: 1px solid #1e1b182e;
-  background: #f6f2ea;
-  transition: color .2s ease, border-color .2s ease, background-color .2s ease;
-}
-
 .results-index-arrow {
   width: 46px;
   height: 46px;
@@ -105,11 +94,6 @@
   }
   .results-index-row:hover .results-index-title {
     color: var(--td-red-text);
-  }
-  .results-index-row:hover .results-index-count {
-    color: var(--td-red-text);
-    border-color: #b4171b50;
-    background: #ed20240b;
   }
   .results-index-row:hover .results-index-arrow {
     background: var(--td-red);
@@ -211,9 +195,10 @@
 .results-ps-filter select {
   width: 100%;
   min-height: 52px;
-  padding: 8px 14px;
+  padding: 8px 46px 8px 14px;
   border: 1px solid #1e1b1840;
-  background: #f6f2ea;
+  appearance: none;
+  background: #f6f2ea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231e1b18' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 18px center / 14px 14px;
   color: var(--td-ink);
   font-family: LilGrotesk, Helvetica, sans-serif;
   font-size: 16px;
@@ -385,9 +370,6 @@
     grid-template-columns: 44px minmax(0, 1fr) auto;
     gap: 14px;
     padding: 20px 12px;
-  }
-  .results-index-count {
-    display: none;
   }
   .results-index-arrow {
     width: 38px;

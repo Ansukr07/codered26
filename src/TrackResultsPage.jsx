@@ -4,7 +4,6 @@ import { useBriefReveals } from './trackMotion.js'
 import {
   getResultsLinkForTrack,
   getTrackResults,
-  getTrackShortlistCount,
 } from './resultsData.js'
 import './track-detail.css'
 import './track-problems.css'
@@ -105,7 +104,6 @@ export default function TrackResultsPage({ track, onNavigate }) {
             <ol ref={cardsRef} className="results-index-list">
               {startupTracks.map((subtrack, index) => {
                 const link = getResultsLinkForTrack(subtrack)
-                const count = getTrackShortlistCount(subtrack)
                 const numeral = String(index + 1).padStart(2, '0')
                 return (
                   <li key={subtrack.slug}>
@@ -122,11 +120,6 @@ export default function TrackResultsPage({ track, onNavigate }) {
                         {subtrack.title}
                       </h3>
                       <span className="results-index-right">
-                        {count > 0 && (
-                          <span className="results-index-count">
-                            {String(count).padStart(2, '0')} Shortlisted
-                          </span>
-                        )}
                         <span className="results-index-arrow" aria-hidden="true">
                           <DotArrowSVG />
                         </span>
