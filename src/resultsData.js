@@ -155,7 +155,7 @@ const trackResultsBySlug = {
           { name: 'BYFORGE', leader: 'YASHWINI PRIYA PRABHU' },
           { name: 'Fournex', leader: 'Spandana Ht' },
           { name: 'Cipher', leader: 'Sarthak Patil' },
-          { name: 'Panchayat', leader: 'Aryan Anand' },
+          { name: 'Panchayat', leader: 'Kumar Harsh' },
           { name: 'Parallax', leader: 'Swaroop Patil' },
           { name: 'PHOTON', leader: 'Pratham Sarawad' },
           { name: 'TAILWIND', leader: 'Anish Pant' },
