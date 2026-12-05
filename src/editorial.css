@@ -292,7 +292,7 @@ html:not(.preloader-active) .anim-slide-up.is-visible {
 @media(max-width:700px){.shift-countdown{column-gap:16px;margin:22px 0 14px}.shift-countdown-unit:not(:last-child)::after{left:calc(100% + 8px);font-size:10px}.shift-countdown strong{font-size:clamp(22px,12cqw,34px)}.shift-countdown .shift-countdown-value--wide{font-size:clamp(18px,10cqw,28px)}.shift-countdown span{margin-top:10px;font-size:7px}}
 
 /* Preserve the later presenter and title adjustments in the original hero flow. */
-#home .shift-hero-composition{top:-20px}
+#home .shift-hero-composition{top:0}
 #home .shift-hero-presented,#home .shift-hero-display{transform:none}
 #home .shift-hero-text-wrapper{position:relative;top:10px}
 #home .shift-hero-presented{position:relative;top:10px}
@@ -331,10 +331,12 @@ html:not(.preloader-active) .anim-slide-up.is-visible {
   .shift-rail-intro .shift-venturex-desc{font-size:14px;line-height:1.4;margin-bottom:18px}
 }
 @media(max-width:700px){
+  #home .shift-hero-topline{padding-left:clamp(70px,22vw,95px)}
+  #home .shift-hero-presented{font-size:clamp(11px,3.2vw,16px)}
   #home .shift-hero-presented,#home .shift-hero-text-wrapper{top:50px}
   #home .shift-hero-bottom-action{flex-direction:column;align-items:flex-start;gap:20px}
   #home .shift-hero-slogan{display:none}
-  #home .shift-hero-bottom-action .new-register-btn{top:-10px;align-self:center;max-width:100%}
+  #home .shift-hero-bottom-action .new-register-btn{align-self:center;max-width:100%}
   #home .shift-rail-intro{padding:28px 7% 32px;justify-content:flex-end}
   .shift-rail-intro .shift-venturex-heading{font-size:clamp(26px,6.2vw,36px);line-height:1.06;margin-bottom:14px}
   .shift-rail-intro .shift-venturex-desc{font-size:clamp(12px,3vw,14px);line-height:1.45;margin-bottom:20px}
