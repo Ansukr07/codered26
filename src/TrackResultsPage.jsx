@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DotArrowSVG } from './TracksAndPrizes.jsx'
 import { useBriefReveals } from './trackMotion.js'
 import {
@@ -19,6 +19,17 @@ export default function TrackResultsPage({ track, onNavigate }) {
   const selectedRound = trackResults?.activeRound || 'round-1'
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedPs, setSelectedPs] = useState('all')
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterRef = useRef(null)
+
+  useEffect(() => {
+    if (!filterOpen) return undefined
+    const closeOutside = (event) => {
+      if (!filterRef.current?.contains(event.target)) setFilterOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
+  }, [filterOpen])
 
   const follow = (page) => (event) => {
     if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -161,15 +172,35 @@ export default function TrackResultsPage({ track, onNavigate }) {
                   />
                 </label>
                 {problemOptions.length > 1 && (
-                  <label className="results-ps-filter">
-                    <span className="sr-only">Filter by problem statement</span>
-                    <select value={selectedPs} onChange={(event) => setSelectedPs(event.target.value)}>
-                      <option value="all">All problem statements</option>
-                      {problemOptions.map((ps) => (
-                        <option key={ps} value={ps}>{ps}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="results-ps-filter" ref={filterRef} onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      setFilterOpen(false)
+                      filterRef.current?.querySelector('.results-ps-trigger')?.focus()
+                    }
+                  }}>
+                    <button
+                      type="button"
+                      className="results-ps-trigger"
+                      aria-label={`Filter by problem statement: ${selectedPs === 'all' ? 'All problem statements' : selectedPs}`}
+                      aria-expanded={filterOpen}
+                      aria-controls="results-ps-options"
+                      onClick={() => setFilterOpen((open) => !open)}
+                    >
+                      <span>{selectedPs === 'all' ? 'All problem statements' : selectedPs}</span>
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+                    </button>
+                    {filterOpen && (
+                      <div className="results-ps-options" id="results-ps-options" role="group" aria-label="Problem statements">
+                        {[['all', 'All problem statements'], ...problemOptions.map((ps) => [ps, ps])].map(([value, label]) => (
+                          <button key={value} type="button" className="results-ps-option" aria-pressed={selectedPs === value} onClick={() => {
+                            setSelectedPs(value)
+                            setFilterOpen(false)
+                            filterRef.current?.querySelector('.results-ps-trigger')?.focus()
+                          }}>{label}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}
