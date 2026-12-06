@@ -220,7 +220,7 @@ const trackResultsBySlug = {
           { name: 'Runtime Error', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'Peehu Agrawal' },
           { name: 'Plotwist', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'Edward C Daison' },
           { name: 'Trydan', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'Sugam Saud' },
-          { name: 'The Trio', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'Bhargav S Raj' },
+          { name: 'The Trio', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'GOWRI G PATIL' },
           { name: 'Allium', ps: 'PS 02 · Human Video to Humanoid Skill Adaptation', leader: 'Surabhi Nadig' },
           { name: 'Vortex', ps: 'PS 02 · Human Video to Humanoid Skill Adaptation', leader: 'M Hasini M' },
           { name: 'HoneyPot', ps: 'PS 02 · Human Video to Humanoid Skill Adaptation', leader: 'Ahmed Umar' },
