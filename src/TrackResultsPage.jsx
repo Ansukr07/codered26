@@ -153,6 +153,9 @@ export default function TrackResultsPage({ track, onNavigate }) {
               <aside className="results-notice" role="note" aria-label="Results notice">
                 <p>Team leaders will receive an email regarding the details of the next round and the WhatsApp link.</p>
                 <p>Keep an eye on your inbox.</p>
+                {track.slug === 'track-5' && (
+                  <p>BMSIT exclusive problem statement results will be announced soon due to the large number of registrations.</p>
+                )}
               </aside>
             )}
 
