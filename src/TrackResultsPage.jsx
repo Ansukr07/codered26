@@ -154,7 +154,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
                 <p>Team leaders will receive an email regarding the details of the next round and the WhatsApp link.</p>
                 <p>Keep an eye on your inbox.</p>
                 {track.slug === 'track-5' && (
-                  <p>BMSIT exclusive problem statement results will be announced soon due to the large number of registrations.</p>
+                  <p>Results for the BMSIT exclusive problem statement will be announced soon. We need more time to review the large number of registrations.</p>
                 )}
               </aside>
             )}
