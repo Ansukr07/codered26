@@ -293,6 +293,7 @@ const trackResultsBySlug = {
           { name: "0xCRW", ps: "PS 03 · Quantum-Readiness Network Map", leader: "P Karthik Mohan" },
           { name: "CHAOS CARTEL", ps: "PS 04 · GrammaForge: Grammar guided synthetic data Engine for proprietary Languages", leader: "Mihir Govind" },
           { name: "Deadlock", ps: "PS 04 · GrammaForge: Grammar guided synthetic data Engine for proprietary Languages", leader: "Poorvik A" },
+          { name: "Misfits", ps: "PS 05 · BenchForge: Building a Contamination-Resistant Benchmark for Proprietary-Language Code Models", leader: "Suyash Barnawal" },
           { name: "AI_NOVA", ps: "PS 06 · Use Shor's Algorithm to break Weak Cryptographic Algorithms", leader: "Pruthvi Raj G" },
           { name: "Codekrakers", ps: "PS 06 · Use Shor's Algorithm to break Weak Cryptographic Algorithms", leader: "Abhay MH" },
           { name: "Infinity Castle", ps: "PS 06 · Use Shor's Algorithm to break Weak Cryptographic Algorithms", leader: "Tanmay Akash" },
