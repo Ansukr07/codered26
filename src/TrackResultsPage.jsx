@@ -190,7 +190,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
                       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
                     </button>
                     {filterOpen && (
-                      <div className="results-ps-options" id="results-ps-options" role="group" aria-label="Problem statements">
+                      <div className="results-ps-options" id="results-ps-options" role="group" aria-label="Problem statements" data-lenis-prevent="">
                         {[['all', 'All problem statements'], ...problemOptions.map((ps) => [ps, ps])].map(([value, label]) => (
                           <button key={value} type="button" className="results-ps-option" aria-pressed={selectedPs === value} onClick={() => {
                             setSelectedPs(value)
