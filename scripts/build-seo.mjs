@@ -2,7 +2,7 @@ import { build } from 'vite'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { pages, siteUrl, structuredData, browserTabTitle } from '../src/seo.js'
+import { pages, siteUrl, structuredData, browserTabTitle, isIndexable } from '../src/seo.js'
 
 await build()
 await build({ build: { ssr: 'src/entry-server.jsx', outDir: 'dist-ssr' }, ssr: { noExternal: true } })
@@ -12,7 +12,7 @@ const escape = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;
 for (const [page, info] of Object.entries(pages)) {
   const head = `<title>${escape(browserTabTitle)}</title>
     <meta name="description" content="${escape(info.description)}" />
-    <meta name="robots" content="${page === 'notFound' || info.isMock ? 'noindex, follow' : 'index, follow, max-image-preview:large'}" />
+    <meta name="robots" content="${isIndexable(page) ? 'index, follow, max-image-preview:large' : 'noindex, follow'}" />
     <link rel="canonical" href="${siteUrl}${info.path}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Code Red 2026" />
@@ -36,6 +36,7 @@ for (const [page, info] of Object.entries(pages)) {
   }
 }
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`)
-await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.entries(pages).filter(([page, info]) => page !== 'notFound' && !info.isMock).map(([, info]) => `<url><loc>${siteUrl}${info.path}</loc></url>`).join('')}</urlset>\n`)
-const crawlablePageCount = Object.entries(pages).filter(([page, info]) => page !== 'notFound' && !info.isMock).length
+const crawlablePages = Object.keys(pages).filter(isIndexable)
+await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${crawlablePages.map((page) => `<url><loc>${siteUrl}${pages[page].path}</loc></url>`).join('')}</urlset>\n`)
+const crawlablePageCount = crawlablePages.length
 console.log(`Generated ${crawlablePageCount} crawlable pages, a 404 page, robots.txt and sitemap.xml.`)

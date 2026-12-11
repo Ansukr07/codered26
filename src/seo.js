@@ -1,5 +1,6 @@
 import { trackRoutes } from './trackData.js'
 import { resultsRoutes } from './resultsData.js'
+import { round2Boards } from './round2Panels.js'
 
 export const siteUrl = 'https://www.codered26.xyz'
 export const browserTabTitle = 'Code Red 2026 | National Level Hackathon in Bengaluru | BMSIT&M'
@@ -20,10 +21,18 @@ export const pages = {
     title: `${route.track.title} Results — ${route.track.startupParent ? 'Startup Track' : `Track ${route.track.numeral}`} | Code Red 2026`,
     description: `Official Code Red 2026 shortlisted teams, finalists, and winners for the ${route.track.title} track.`,
   }])),
+  ...Object.fromEntries(round2Boards.map(track => [track.page, {
+    path: track.path,
+    title: `${track.title} Round 2 Queue | Code Red 2026`,
+    description: track.subtracks ? 'Choose one of the four Code Red 2026 startup tracks to view its Round 2 judging panels.'
+      : `Follow the live Code Red 2026 Round 2 judging panels for ${track.title}.`,
+  }])),
   home: { path: '/', title: 'Code Red 2026 | National Level Hackathon in Bengaluru | BMSIT&M', description: 'Join Code Red 2026, E-Cell BMSIT&M’s national 24-hour product sprint in Bengaluru on 28–29 December. Teams of 3–4 compete for a ₹2,25,000+ prize pool.' },
   about: { path: '/about', title: 'About Code Red 2026 | BMSIT&M Product Sprint', description: 'Discover Code Red 2026 at BMSIT&M, Bengaluru: a national student product development sprint, online selection rounds and a 24-hour offline finale.' },
   tracks: { path: '/tracks', title: 'Tracks & Challenges | Code Red 2026', description: 'Explore Niveus Solutions, Cassette Labs, Agnes AI, XP Robotics, Unisys and Startup Track. Startup companies include Think Robotics, MyStartupWave, Sahasranshu Technologies and Galent.' },
   results: { path: '/results', title: 'Track Results | Code Red 2026', description: 'View official Code Red 2026 results, shortlisted teams, finalists, and winners across all challenge tracks.' },
+  round2: { path: '/round2', title: 'Round 2 Queue | Code Red 2026', description: 'See the current and upcoming teams for each Code Red 2026 Round 2 judging panel.' },
+  admin: { path: '/admin', title: 'Round 2 Staff | Code Red 2026', description: 'Sign in to manage Code Red 2026 judging queues.', noIndex: true },
   prizes: { path: '/prizes', title: '₹2,25,000+ Prize Pool | Code Red 2026', description: 'See prizes and awards for Code Red 2026, the national 24-hour product development sprint at BMSIT&M, Bengaluru, with a total ₹2,25,000+ prize pool.' },
   'participant-perks': { path: '/participant-perks', title: 'Exclusive Participant Perks | Code Red 2026', description: 'Explore exclusive AI credits, custom model training, .XYZ domains, and Fueler portfolio tools available to Code Red 2026 participants.' },
   perks: { path: '/perks', title: 'Exclusive Participant Perks | Code Red 2026', description: 'Explore exclusive AI credits, custom model training, .XYZ domains, and Fueler portfolio tools available to Code Red 2026 participants.' },
@@ -35,6 +44,8 @@ export const pages = {
   faq: { path: '/faq', title: 'Eligibility, Team Size, Fees & FAQs | Code Red 2026', description: 'Find Code Red 2026 answers about student eligibility, teams of 3–4, registration fees, hardware, hospitality and the 28–29 December finale in Bengaluru.' },
   notFound: { path: '/404', title: 'Page Not Found | Code Red 2026', description: 'This page could not be found. Explore Code Red 2026’s event details, tracks, prizes and frequently asked questions.' },
 }
+
+export const isIndexable = (page) => page !== 'notFound' && !pages[page].isMock && !pages[page].noIndex
 
 export function structuredData(page) {
   const url = siteUrl + pages[page].path
@@ -53,7 +64,7 @@ export function updateSeo(page) {
     element.content = content
   }
   setMeta('name', 'description', info.description)
-  setMeta('name', 'robots', page === 'notFound' || info.isMock ? 'noindex, follow' : 'index, follow, max-image-preview:large')
+  setMeta('name', 'robots', isIndexable(page) ? 'index, follow, max-image-preview:large' : 'noindex, follow')
   for (const [name, value] of Object.entries({ 'og:title': info.title, 'og:description': info.description, 'og:url': siteUrl + info.path })) setMeta('property', name, value)
   setMeta('name', 'twitter:title', info.title)
   setMeta('name', 'twitter:description', info.description)

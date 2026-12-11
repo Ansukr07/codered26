@@ -15,6 +15,8 @@ import TrackProblemsPage from './TrackProblemsPage.jsx'
 import ResultsPage from './ResultsPage.jsx'
 import TrackResultsPage from './TrackResultsPage.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
+import { Round2Page, Round2StaffPage } from './Round2Page.jsx'
+import { getRound2Track } from './round2Panels.js'
 import { getTrackRoute } from './trackData.js'
 import { getResultsRoute } from './resultsData.js'
 import { pages, updateSeo } from './seo.js'
@@ -48,7 +50,7 @@ const a = minRadius;
 const b = maxRadius - minRadius;
 const I_max = a * 1 + (b / 2) * 1 * 1;
 
-const pageNames = ['home', 'about', 'tracks', 'results', 'participant-perks', 'perks', 'prizes', 'prize-split', 'schedule', 'previous-editions', 'partners', 'faq', 'team'];
+const pageNames = ['home', 'about', 'tracks', 'results', 'participant-perks', 'perks', 'prizes', 'prize-split', 'schedule', 'previous-editions', 'partners', 'faq', 'team', 'round2', 'admin'];
 
 function pageFromLocation() {
   if (typeof window === 'undefined') return 'home';
@@ -59,7 +61,7 @@ function pageFromLocation() {
     const cleanPath = page === 'home' ? '/' : `/${page}`;
     window.history.replaceState(null, '', `${cleanPath}${window.location.search}`);
   }
-  return pageNames.includes(page) || getTrackRoute(page) || getResultsRoute(page) ? page : 'notFound';
+  return pageNames.includes(page) || getTrackRoute(page) || getResultsRoute(page) || getRound2Track(page) ? page : 'notFound';
 }
 
 const bgColors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e'];
@@ -118,6 +120,7 @@ function PageContent({ initialPage, initialTeamPage }) {
   const trackRoute = getTrackRoute(currentPage);
   const selectedTrack = trackRoute?.track;
   const resultsRoute = getResultsRoute(currentPage);
+  const round2Track = getRound2Track(currentPage);
   const isResultsPage = currentPage === 'results' || Boolean(resultsRoute);
   const [openFaq, setOpenFaq] = useState(null)
   const dialog = useRef(null)
@@ -217,11 +220,18 @@ function PageContent({ initialPage, initialTeamPage }) {
     return () => observer.disconnect();
   }, [currentPage]);
 
+  if (currentPage === 'round2' || currentPage === 'admin' || round2Track) return (
+    <div ref={appRef} className="app-page app-page--round2">
+      <Navbar activePage={currentPage === 'admin' ? 'admin' : 'round2'} onNavigate={navigatePage} />
+      <main id="main">{currentPage === 'admin' ? <Round2StaffPage /> : <Round2Page key={currentPage} track={round2Track} onNavigate={navigatePage} />}</main>
+    </div>
+  )
+
   return <>
     <div ref={appRef} className={`app-page app-page--${selectedTrack || isResultsPage ? 'track-detail' : currentPage}`}>
             <Navbar activePage={isResultsPage ? 'results' : selectedTrack ? 'tracks' : currentPage} onNavigate={navigatePage} />
       <main id="main">
-        {currentPage !== 'home' && currentPage !== 'team' && currentPage !== 'notFound' && !selectedTrack && !isResultsPage && <h1 className="sr-only">{pages[currentPage].title}</h1>}
+        {!['home', 'team', 'notFound', 'participant-perks', 'perks', 'prize-split'].includes(currentPage) && !selectedTrack && !isResultsPage && <h1 className="sr-only">{pages[currentPage].title}</h1>}
         {currentPage === 'notFound' && <NotFoundPage onNavigate={navigatePage} />}
         {currentPage !== 'notFound' && (currentPage === 'results' ? <ResultsPage onNavigate={navigatePage} /> : resultsRoute ? <TrackResultsPage key={currentPage} track={resultsRoute.track} onNavigate={navigatePage} /> : trackRoute?.kind === 'problems' || trackRoute?.kind === 'overview' || trackRoute?.brief?.isPending ? <TrackProblemsPage key={currentPage} track={selectedTrack} onNavigate={navigatePage} /> : selectedTrack ? <TrackDetailPage key={currentPage} track={trackRoute.brief} parentTrack={selectedTrack} onNavigate={navigatePage} /> : currentPage === 'team' ? <Suspense fallback={<div className="team-page-loading" aria-label="Loading team page" />}><TeamComponent /></Suspense> : <EditorialSections key={currentPage} page={currentPage} onNavigate={navigatePage} />)}
         {['home', 'faq'].includes(currentPage) && <section id="faqs" className="section faq" style={{ padding: '94px 6% 150px' }}>

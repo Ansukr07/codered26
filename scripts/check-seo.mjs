@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile, access } from 'node:fs/promises'
-import { pages, siteUrl, browserTabTitle } from '../src/seo.js'
+import { pages, siteUrl, browserTabTitle, isIndexable } from '../src/seo.js'
 
 for (const [page, info] of Object.entries(pages)) {
   const file = page === 'home' ? 'dist/index.html' : page === 'notFound' ? 'dist/404.html' : `dist${info.path}/index.html`
@@ -15,7 +15,7 @@ for (const [page, info] of Object.entries(pages)) {
   assert.equal(schema['@context'], 'https://schema.org')
   assert(html.includes('id="root"><'), `${page}: pre-rendered content`)
   if (page !== 'home') assert(!html.includes('id="home"'), `${page}: no hidden homepage content`)
-  if (info.isMock) assert(html.includes('content="noindex, follow"'), `${page}: mock is not indexed`)
+  if (!isIndexable(page)) assert(html.includes('content="noindex, follow"'), `${page}: page is not indexed`)
   for (const [, source] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
     if (!source.startsWith('/') || !/\.(?:svg|webp|png|jpg|js|css)(?:\?|$)/.test(source)) continue
     await access(`dist${decodeURIComponent(source.split('?')[0])}`)
@@ -24,7 +24,8 @@ for (const [page, info] of Object.entries(pages)) {
 const robots = await readFile('dist/robots.txt', 'utf8')
 assert(robots.includes(`Sitemap: ${siteUrl}/sitemap.xml`))
 const sitemap = await readFile('dist/sitemap.xml', 'utf8')
-const crawlablePageCount = Object.entries(pages).filter(([p, info]) => p !== 'notFound' && !info.isMock).length
+const crawlablePageCount = Object.keys(pages).filter(isIndexable).length
 assert.equal((sitemap.match(/<loc>/g) || []).length, crawlablePageCount)
 assert(!sitemap.includes('/404'))
+assert(!sitemap.includes('/admin'))
 console.log('SEO checks passed: titles, descriptions, H1s, canonicals, schema, pre-rendering, local assets, robots and sitemap.')

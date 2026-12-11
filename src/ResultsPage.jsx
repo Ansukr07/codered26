@@ -1,15 +1,9 @@
-import { useRef } from 'react'
-import { DotArrowSVG } from './TracksAndPrizes.jsx'
-import { useBriefReveals } from './trackMotion.js'
+import TrackIndexList from './TrackIndexList.jsx'
 import { mainResultTracks, getResultsLinkForTrack } from './resultsData.js'
 import './track-detail.css'
 import './track-problems.css'
-import './results-page.css'
 
 export default function ResultsPage({ onNavigate }) {
-  const listRef = useRef(null)
-  useBriefReveals(listRef)
-
   const follow = (page) => (event) => {
     if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
@@ -35,37 +29,9 @@ export default function ResultsPage({ onNavigate }) {
           </div>
         </header>
 
-        <section aria-labelledby="results-tracks-heading" className="ps-selection">
-          <h2 id="results-tracks-heading" className="sr-only">Results by track</h2>
-
-          <ol ref={listRef} className="results-index-list">
-            {mainResultTracks.map((track) => {
-              const { page, path } = getResultsLinkForTrack(track)
-              return (
-                <li key={track.slug}>
-                  <a
-                    className="results-index-row"
-                    href={path}
-                    onClick={follow(page)}
-                    aria-labelledby={`results-title-${track.slug}`}
-                  >
-                    <span className="results-index-numeral" aria-hidden="true">
-                      {track.numeral}
-                    </span>
-                    <h3 className="results-index-title" id={`results-title-${track.slug}`}>
-                      {track.title}
-                    </h3>
-                    <span className="results-index-right">
-                      <span className="results-index-arrow" aria-hidden="true">
-                        <DotArrowSVG />
-                      </span>
-                    </span>
-                  </a>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+        <TrackIndexList entries={mainResultTracks.map((track) => ({
+          ...getResultsLinkForTrack(track), numeral: track.numeral, title: track.title, titleId: `results-title-${track.slug}`,
+        }))} heading="Results by track" headingId="results-tracks-heading" onNavigate={onNavigate} />
       </div>
     </div>
   )
