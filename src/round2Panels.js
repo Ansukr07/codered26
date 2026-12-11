@@ -71,10 +71,20 @@ export function getRound2Track(page) {
 }
 
 export function getDuplicateTeamLeaders({ id, teams }) {
-  if (new Set(teams).size === teams.length) return []
+  const nameKeys = teams.map((name) => name.toLowerCase().replace(/\s+/g, ''))
+  if (new Set(nameKeys).size === teams.length) return []
   const track = allTracks.find((item) => item.problemStatements?.length === 1 && id === `${item.slug}-ps-${item.problemStatements[0].problemNumber}`)
   if (!track) return []
   const results = getTrackResults(track)?.rounds['round-1']?.teams ?? []
-  if (results.length !== teams.length || results.some((team, index) => team.name !== teams[index])) return []
-  return results.map(({ name, leader }) => teams.indexOf(name) !== teams.lastIndexOf(name) ? leader : undefined)
+  const duplicateNames = new Set(teams.filter((_, index) => {
+    const key = nameKeys[index]
+    return nameKeys.indexOf(key) !== nameKeys.lastIndexOf(key)
+  }))
+  const leadersByName = new Map()
+  for (const name of duplicateNames) {
+    const leaders = results.filter((team) => team.name === name).map((team) => team.leader)
+    // Identical names have no separate ID in the schedule. Keep their relative Results order.
+    if (leaders.length === teams.filter((team) => team === name).length) leadersByName.set(name, leaders)
+  }
+  return teams.map((name) => leadersByName.get(name)?.shift())
 }
