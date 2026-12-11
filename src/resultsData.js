@@ -296,7 +296,7 @@ const trackResultsBySlug = {
           { name: "Misfits", ps: "PS 05 · BenchForge: Building a Contamination-Resistant Benchmark for Proprietary-Language Code Models", leader: "Suyash Barnawal" },
           { name: "AI_NOVA", ps: "PS 06 · Use Shor's Algorithm to break Weak Cryptographic Algorithms", leader: "Pruthvi Raj G" },
           { name: "Codekrakers", ps: "PS 06 · Use Shor's Algorithm to break Weak Cryptographic Algorithms", leader: "Abhay MH" },
-          { name: "Infinity Castle", ps: "PS 06 · Use Shor's Algorithm to break Weak Cryptographic Algorithms", leader: "Tanmay Akash" },
+          { name: "Infinity Castle", ps: "PS 03 · Quantum-Readiness Network Map", leader: "Tanmay Akash" },
           { name: "Tesseract", ps: "PS 07 · Credit Card Fraud detection using Quantum Machine Learning", leader: "Diya Shetty" },
           { name: "BYTE CHEFS", ps: "PS 07 · Credit Card Fraud detection using Quantum Machine Learning", leader: "Tanyasri E Y" },
           { name: "JustLarp", ps: "PS 07 · Credit Card Fraud detection using Quantum Machine Learning", leader: "Kunal S C" },
