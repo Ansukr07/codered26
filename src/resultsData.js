@@ -263,7 +263,7 @@ const trackResultsBySlug = {
           { name: "CodeVode", ps: "PS 01 · Intelligent Knowledge Graph Visualization", leader: "Shlok Saitavya" },
           { name: "The_AfterMath", ps: "PS 01 · Intelligent Knowledge Graph Visualization", leader: "Arnabh Mishra" },
           { name: "Interns@CodeRed", ps: "PS 01 · Intelligent Knowledge Graph Visualization", leader: "Prakhyath S" },
-          { name: "Phantom Forks", ps: "PS 01 · Intelligent Knowledge Graph Visualization", leader: "Sanjana J N" },
+          { name: "Phantom Forks", ps: "PS 02 · Next-Generation Interactive Code Visualization Platform", leader: "Sanjana J N" },
           { name: "Arigato Algorithms", ps: "PS 01 · Intelligent Knowledge Graph Visualization", leader: "Navya Nawal" },
           { name: "CogniVex", ps: "PS 01 · Intelligent Knowledge Graph Visualization", leader: "SHIVANI SHENOY" },
           { name: "NULLX", ps: "PS 01 · Intelligent Knowledge Graph Visualization", leader: "Tanmaya K J" },
