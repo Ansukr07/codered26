@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import TrackIndexList from './TrackIndexList.jsx'
-import { round2PanelGroups, round2Tracks } from './round2Panels.js'
+import { getDuplicateTeamLeaders, round2PanelGroups, round2Tracks } from './round2Panels.js'
 import './track-detail.css'
 import './track-problems.css'
 import './round2.css'
@@ -26,10 +26,10 @@ async function queueRequest({ staff = false, method = 'GET', body, signal } = {}
 const panelNotes = { waiting: 'Awaiting first team', complete: 'Panel complete', unscheduled: 'Schedule pending' }
 const queueUpdateChannel = 'codered-round2-queue'
 
-function notifyQueueUpdate() {
+function notifyQueueUpdate(roundStarted) {
   if (typeof BroadcastChannel !== 'function') return
   const channel = new BroadcastChannel(queueUpdateChannel)
-  channel.postMessage('updated')
+  channel.postMessage({ roundStarted })
   channel.close()
 }
 
@@ -70,6 +70,7 @@ function TrackQueue({ track }) {
     let timer
     let refreshing = false
     let refreshPending = false
+    let visibilityVersion = 0
     async function refresh() {
       if (controller.signal.aborted) return
       if (refreshing) {
@@ -78,13 +79,16 @@ function TrackQueue({ track }) {
       }
       clearTimeout(timer)
       refreshing = true
+      const requestVersion = visibilityVersion
       try {
         const { panels, roundStarted } = await queueRequest({ signal: controller.signal })
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && requestVersion === visibilityVersion) {
           setFeed({ panels: Object.fromEntries(panels.map((panel) => [panel.id, panel])), roundStarted, status: 'ready' })
         }
       } catch {
-        if (!controller.signal.aborted) setFeed((current) => ({ ...current, status: 'error' }))
+        if (!controller.signal.aborted && requestVersion === visibilityVersion) {
+          setFeed({ panels: {}, status: 'error' })
+        }
       } finally {
         refreshing = false
         if (!controller.signal.aborted) {
@@ -97,7 +101,13 @@ function TrackQueue({ track }) {
     function refreshVisible() {
       if (document.visibilityState === 'visible') void refresh()
     }
-    channel?.addEventListener('message', refresh)
+    channel?.addEventListener('message', (event) => {
+      if (event.data?.roundStarted === false) {
+        visibilityVersion += 1
+        setFeed({ panels: {}, roundStarted: false, status: 'ready' })
+      }
+      void refresh()
+    })
     window.addEventListener('focus', refreshVisible)
     window.addEventListener('pageshow', refreshVisible)
     document.addEventListener('visibilitychange', refreshVisible)
@@ -116,7 +126,7 @@ function TrackQueue({ track }) {
   return <>
     <p className={`round2-feed round2-feed--${feed.status === 'ready' && !hasSchedule ? 'pending' : feed.status}`} role="status">
       {feed.status === 'loading' ? 'Loading queue…' : feed.status === 'error'
-        ? (hasSchedule ? 'Updates delayed. Showing the last received queue.' : 'Live queue unavailable. Retrying…')
+        ? 'Live queue unavailable. Retrying…'
         : !feed.roundStarted ? 'Round 2 has not started yet.' : (hasSchedule ? 'Live updates' : 'Schedule pending')}
     </p>
     {feed.roundStarted && <div className="round2-grid">
@@ -143,7 +153,7 @@ function PanelCard({ panel, queue, ready }) {
           const current = team === queue.current
           return <li key={team.number} className={current ? 'is-current' : undefined}>
             <span className="round2-team-position">{String(team.number).padStart(2, '0')}</span>
-            <span className="round2-team-name">{team.name}</span>
+            <QueueTeamName name={team.name} leader={team.leader} />
             <span className="round2-label">{current ? 'Ongoing' : 'Next'}</span>
           </li>
         })}
@@ -152,30 +162,77 @@ function PanelCard({ panel, queue, ready }) {
   </article>
 }
 
+function QueueTeamName({ name, leader }) {
+  return <span className="round2-team-name">
+    {name}
+    {leader && <small className="round2-team-leader">[{leader}]</small>}
+  </span>
+}
+
 export function Round2StaffPage() {
   const [account, setAccount] = useState(undefined)
   const [selectedId, setSelectedId] = useState('')
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [refreshError, setRefreshError] = useState('')
   const [publishedVersion, setPublishedVersion] = useState(null)
   const sessionCheck = useRef(null)
+  const sessionActive = useRef(false)
+  const writing = useRef(false)
 
   useEffect(() => {
-    const controller = new AbortController()
-    sessionCheck.current = controller
-    queueRequest({ staff: true, signal: controller.signal }).then((data) => {
-      if (!controller.signal.aborted) setAccount(data)
-    }).catch((error) => {
-      if (controller.signal.aborted) return
-      setAccount(null)
-      if (error.status !== 401) setMessage(error.message || 'Unable to check your session. Please log in again.')
-    })
-    return () => controller.abort()
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(queueUpdateChannel) : null
+    let controller
+    let timer
+    let disposed = false
+    async function refresh() {
+      if (disposed || writing.current) return
+      clearTimeout(timer)
+      controller?.abort()
+      const request = new AbortController()
+      controller = request
+      sessionCheck.current = request
+      try {
+        const data = await queueRequest({ staff: true, signal: request.signal })
+        if (request.signal.aborted) return
+        sessionActive.current = true
+        setAccount(data)
+        setRefreshError('')
+      } catch (error) {
+        if (request.signal.aborted) return
+        if (error.status === 401) {
+          if (sessionActive.current) setMessage('Your session ended. Sign in again.')
+          sessionActive.current = false
+          setAccount(null)
+          setRefreshError('')
+        } else {
+          setRefreshError(error.message || 'Unable to refresh the dashboard.')
+        }
+      } finally {
+        if (sessionActive.current && !request.signal.aborted) timer = setTimeout(refresh, 5000)
+      }
+    }
+    function refreshVisible() {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    channel?.addEventListener('message', refresh)
+    window.addEventListener('focus', refreshVisible)
+    document.addEventListener('visibilitychange', refreshVisible)
+    void refresh()
+    return () => {
+      disposed = true
+      controller?.abort()
+      clearTimeout(timer)
+      channel?.close()
+      window.removeEventListener('focus', refreshVisible)
+      document.removeEventListener('visibilitychange', refreshVisible)
+    }
   }, [revision])
 
   async function signIn(event) {
     event.preventDefault()
+    writing.current = true
     sessionCheck.current?.abort()
     const form = event.currentTarget
     const fields = new FormData(form)
@@ -183,32 +240,38 @@ export function Round2StaffPage() {
     setMessage('')
     try {
       await queueRequest({ method: 'POST', body: { username: fields.get('username'), password: fields.get('password') } })
+      sessionActive.current = true
       form.reset()
       reload()
     } catch (error) { setMessage(error.message || 'Unable to sign in.') }
-    finally { setBusy(false) }
+    finally { writing.current = false; setBusy(false) }
   }
 
   function reload() {
     setMessage('')
     setPublishedVersion(null)
-    setAccount(undefined)
     setRevision((value) => value + 1)
   }
 
   async function signOut() {
+    writing.current = true
+    sessionCheck.current?.abort()
     setBusy(true)
     setMessage('')
     try {
       await queueRequest({ method: 'DELETE' })
+      sessionActive.current = false
       setAccount(null)
       setSelectedId('')
       setPublishedVersion(null)
     } catch { setMessage('Unable to sign out. Try again.') }
-    finally { setBusy(false) }
+    finally { writing.current = false; setBusy(false); setRevision((value) => value + 1) }
   }
 
   async function publish(panel, position) {
+    writing.current = true
+    sessionCheck.current?.abort()
+    setBusy(true)
     try {
       const result = await queueRequest({ method: 'PUT', body: { panelId: panel.id, position, version: panel.version } })
       setAccount((current) => current && ({
@@ -219,22 +282,29 @@ export function Round2StaffPage() {
       notifyQueueUpdate()
     } catch (error) {
       if (error.status === 401) {
+        sessionActive.current = false
         setAccount(null)
         setMessage('Your session ended. Sign in again.')
       }
       throw error
+    } finally {
+      writing.current = false
+      setBusy(false)
+      setRevision((value) => value + 1)
     }
   }
 
   async function setRoundVisibility() {
+    writing.current = true
+    sessionCheck.current?.abort()
     setBusy(true)
     setMessage('')
     try {
       const { roundStarted } = await queueRequest({ method: 'PUT', body: { action: account.roundStarted ? 'hide-round' : 'start-round' } })
       setAccount((current) => current && { ...current, roundStarted })
-      notifyQueueUpdate()
+      notifyQueueUpdate(roundStarted)
     } catch (error) { setMessage(error.message || 'Unable to change round visibility.') }
-    finally { setBusy(false) }
+    finally { writing.current = false; setBusy(false); setRevision((value) => value + 1) }
   }
 
   const activePanel = account?.panels.find((panel) => panel.id === selectedId) || account?.panels[0]
@@ -245,7 +315,7 @@ export function Round2StaffPage() {
     <form className="round2-login" onSubmit={signIn}>
       <h1>Volunteer Login</h1>
       <p className="round2-login-subtitle">Access your assigned panel</p>
-      {message && <p className="round2-notice" role="alert">{message}</p>}
+      {(message || refreshError) && <p className="round2-notice" role="alert">{message || refreshError}</p>}
         <label>Username<input name="username" autoComplete="username" placeholder="e.g. volunteer1" maxLength={64} required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={128} required /></label>
         <button className="td-button td-button--red round2-button" disabled={busy}>{busy ? 'Logging in…' : 'Login'}</button>
@@ -266,11 +336,11 @@ export function Round2StaffPage() {
         </div>
         <div className="round2-actions">
           <a className="td-button round2-button" href="/round2">Public queue</a>
-          <button className="td-button round2-button" type="button" onClick={reload}>Reload queues</button>
+          <button className="td-button round2-button" type="button" disabled={busy} onClick={reload}>Reload queues</button>
           <button className="td-button round2-button round2-logout" type="button" disabled={busy} onClick={signOut}>Log out</button>
         </div>
       </header>
-      {message && <p className="round2-notice" role="alert">{message}</p>}
+      {(message || refreshError) && <p className="round2-notice" role="alert">{message || refreshError}</p>}
       <div className="round2-round-control">
         <p role="status">{account.roundStarted ? 'Round 2 is live.' : 'Round 2 is waiting to start. Team selections are hidden from the public queue.'}</p>
         {account.role === 'admin' && <button className="td-button td-button--red round2-button"
@@ -278,8 +348,8 @@ export function Round2StaffPage() {
           {account.roundStarted ? 'Hide public queue' : 'Start Round 2'}
         </button>}
       </div>
-        {activePanel && info ? <PanelEditor key={`${activePanel.id}:${activePanel.version}`} panel={activePanel}
-          trackTitle={group.title} info={info} published={publishedVersion === activePanel.version} onPublish={publish} />
+        {activePanel && info ? <PanelEditor key={activePanel.id} panel={activePanel}
+          track={group} info={info} busy={busy} published={publishedVersion === activePanel.version} onPublish={publish} />
           : <p className="round2-notice">No panel schedule is available for your account.</p>}
     </div>
   </div>
@@ -339,18 +409,29 @@ function PanelPicker({ panels, selected, onSelect }) {
   </details>
 }
 
-function PanelEditor({ panel, trackTitle, info, published, onPublish }) {
-  const [position, setPosition] = useState(panel.position)
+function PanelEditor({ panel, track, info, busy, published, onPublish }) {
+  const [draft, setDraft] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const position = draft ? draft.position : panel.position
+  const staleDraft = draft && draft.version !== panel.version
   const complete = panel.position === panel.teams.length
+  const leaders = getDuplicateTeamLeaders(panel)
+
+  function selectPosition(position) {
+    setError('')
+    setDraft({ position, version: panel.version })
+  }
 
   async function save(event) {
     event.preventDefault()
     setSaving(true)
     setError('')
-    try { await onPublish(panel, position) }
-    catch (failure) { setError(failure.message || 'Unable to publish.'); setSaving(false) }
+    try {
+      await onPublish(panel, position)
+      setDraft(null)
+    } catch (failure) { setError(failure.message || 'Unable to publish.') }
+    finally { setSaving(false) }
   }
 
   return <section className="round2-editor" aria-labelledby="round2-panel-title">
@@ -358,7 +439,7 @@ function PanelEditor({ panel, trackTitle, info, published, onPublish }) {
       <div>
         <p className="round2-label">Presentation order</p>
         <h2 id="round2-panel-title">Select the team currently presenting</h2>
-        <p className="round2-note">{trackTitle} · {info.title}</p>
+        <p className="round2-note">{track.title} · {info.title}</p>
       </div>
       <span className="round2-label round2-team-total">{panel.teams.length} {panel.teams.length === 1 ? 'team' : 'teams'}</span>
     </div>
@@ -366,9 +447,9 @@ function PanelEditor({ panel, trackTitle, info, published, onPublish }) {
       <form onSubmit={save}>
         <ul className="round2-editor-teams">
           {panel.teams.map((team, index) => <li key={index}>
-            <button className="round2-editor-team" type="button" aria-pressed={index === position} disabled={saving} onClick={() => setPosition(index)}>
+            <button className="round2-editor-team" type="button" aria-pressed={index === position} disabled={busy || saving} onClick={() => selectPosition(index)}>
               <span className="round2-label">{String(index + 1).padStart(2, '0')}</span>
-              <span className="round2-team-name">{team}</span>
+              <QueueTeamName name={team} leader={leaders[index]} />
               {index === panel.position ? <span className="round2-label round2-editor-status">On stage</span>
                 : index === position && <span className="round2-label round2-editor-status">Selected</span>}
             </button>
@@ -376,13 +457,14 @@ function PanelEditor({ panel, trackTitle, info, published, onPublish }) {
         </ul>
         <div className="round2-actions">
           <button className="td-button round2-button" type="button" aria-pressed={position === null}
-            disabled={saving} onClick={() => setPosition(null)}>Awaiting first team</button>
+            disabled={busy || saving} onClick={() => selectPosition(null)}>Awaiting first team</button>
           <button className="td-button round2-button" type="button" aria-pressed={position === panel.teams.length}
-            disabled={saving} onClick={() => setPosition(panel.teams.length)}>{complete ? 'Panel complete' : 'Mark panel complete'}</button>
+            disabled={busy || saving} onClick={() => selectPosition(panel.teams.length)}>{complete ? 'Panel complete' : 'Mark panel complete'}</button>
         </div>
         {error && <p className="round2-notice" role="alert">{error}</p>}
+        {staleDraft && !saving && <p className="round2-notice" role="status">This panel changed. Select a team or status again before publishing.</p>}
         {published && position === panel.position && !error && <p className="round2-publish-status" role="status">Queue position updated.</p>}
-        <button className="td-button td-button--red round2-button round2-publish" disabled={saving || position === panel.position}>
+        <button className="td-button td-button--red round2-button round2-publish" disabled={busy || saving || staleDraft || position === panel.position}>
           {saving ? 'Publishing…' : position === null ? 'Publish waiting status' : position === panel.teams.length ? 'Publish completion' : 'Publish current team'}
         </button>
       </form>

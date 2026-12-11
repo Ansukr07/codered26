@@ -196,6 +196,13 @@
   overflow-wrap: anywhere;
 }
 
+.round2-team-leader {
+  display: block;
+  margin-top: .2rem;
+  font-size: .8rem;
+  font-weight: 400;
+}
+
 .round2-note {
   margin: .4rem 0;
   color: #5d5650;

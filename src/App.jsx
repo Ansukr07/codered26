@@ -231,7 +231,7 @@ function PageContent({ initialPage, initialTeamPage }) {
     <div ref={appRef} className={`app-page app-page--${selectedTrack || isResultsPage ? 'track-detail' : currentPage}`}>
             <Navbar activePage={isResultsPage ? 'results' : selectedTrack ? 'tracks' : currentPage} onNavigate={navigatePage} />
       <main id="main">
-        {currentPage !== 'home' && currentPage !== 'team' && currentPage !== 'notFound' && !selectedTrack && !isResultsPage && <h1 className="sr-only">{pages[currentPage].title}</h1>}
+        {!['home', 'team', 'notFound', 'participant-perks', 'perks', 'prize-split'].includes(currentPage) && !selectedTrack && !isResultsPage && <h1 className="sr-only">{pages[currentPage].title}</h1>}
         {currentPage === 'notFound' && <NotFoundPage onNavigate={navigatePage} />}
         {currentPage !== 'notFound' && (currentPage === 'results' ? <ResultsPage onNavigate={navigatePage} /> : resultsRoute ? <TrackResultsPage key={currentPage} track={resultsRoute.track} onNavigate={navigatePage} /> : trackRoute?.kind === 'problems' || trackRoute?.kind === 'overview' || trackRoute?.brief?.isPending ? <TrackProblemsPage key={currentPage} track={selectedTrack} onNavigate={navigatePage} /> : selectedTrack ? <TrackDetailPage key={currentPage} track={trackRoute.brief} parentTrack={selectedTrack} onNavigate={navigatePage} /> : currentPage === 'team' ? <Suspense fallback={<div className="team-page-loading" aria-label="Loading team page" />}><TeamComponent /></Suspense> : <EditorialSections key={currentPage} page={currentPage} onNavigate={navigatePage} />)}
         {['home', 'faq'].includes(currentPage) && <section id="faqs" className="section faq" style={{ padding: '94px 6% 150px' }}>

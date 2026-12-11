@@ -1,4 +1,5 @@
-import { tracks } from './trackData.js'
+import { getTrackResults } from './resultsData.js'
+import { allTracks, tracks } from './trackData.js'
 
 function createPanelGroup(track) {
   return {
@@ -40,4 +41,13 @@ export const round2Boards = round2Tracks.flatMap((track) => [track, ...(track.su
 
 export function getRound2Track(page) {
   return round2Boards.find((track) => track.page === page)
+}
+
+export function getDuplicateTeamLeaders({ id, teams }) {
+  if (new Set(teams).size === teams.length) return []
+  const track = allTracks.find((item) => item.problemStatements?.length === 1 && id === `${item.slug}-ps-${item.problemStatements[0].problemNumber}`)
+  if (!track) return []
+  const results = getTrackResults(track)?.rounds['round-1']?.teams ?? []
+  if (results.length !== teams.length || results.some((team, index) => team.name !== teams[index])) return []
+  return results.map(({ name, leader }) => teams.indexOf(name) !== teams.lastIndexOf(name) ? leader : undefined)
 }

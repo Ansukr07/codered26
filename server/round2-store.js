@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { MongoClient } from 'mongodb'
-import { round2PanelIds } from '../src/round2Panels.js'
+import { getDuplicateTeamLeaders, round2PanelIds } from '../src/round2Panels.js'
 
 export const eventId = 'round2'
 export const panelIdPattern = /^[a-z0-9][a-z0-9-]{0,39}$/
@@ -45,10 +45,14 @@ export function preparePanels(input) {
 export function publicPanel({ id, teams, position }) {
   const status = !teams.length ? 'unscheduled' : position === null ? 'waiting' : position >= teams.length ? 'complete' : 'live'
   const upcoming = position === null ? 0 : position + 1
+  const leaders = getDuplicateTeamLeaders({ id, teams })
+  function teamAt(index) {
+    return { name: teams[index], number: index + 1, leader: leaders[index] }
+  }
   return {
     id,
     status,
-    current: status === 'live' ? { name: teams[position], number: position + 1 } : null,
-    next: teams.slice(upcoming, upcoming + 2).map((name, index) => ({ name, number: upcoming + index + 1 })),
+    current: status === 'live' ? teamAt(position) : null,
+    next: teams.slice(upcoming, upcoming + 2).map((_, index) => teamAt(upcoming + index)),
   }
 }
