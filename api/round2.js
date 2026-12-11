@@ -138,6 +138,7 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
       const day = Number(requestedDay ?? 1)
       const panelField = panelFieldByDay[day]
       const panelIds = getRound2PanelIdsForDay(day)
+      const liveDayFilter = { roundStarted: true, activeDay: day === 1 ? { $in: [1, null] } : day }
       if (body?.action === 'start-round' || body?.action === 'hide-round') {
         if (user.role !== 'admin') return reply(res, 403, { message: 'Only an admin can change round visibility.' })
         const roundStarted = body.action === 'start-round'
@@ -147,7 +148,7 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
               roundStarted: { $ne: true },
               [panelField]: { $elemMatch: { id: { $in: panelIds }, 'teams.0': { $exists: true } } },
             }
-          : { roundStarted: true, activeDay: day === 1 ? { $in: [1, null] } : day }
+          : liveDayFilter
         const result = await events.updateOne(
           { _id: eventId, ...filter },
           { $set: { roundStarted, activeDay, revision: randomUUID() } },
@@ -181,10 +182,19 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
       const nextVersion = randomUUID()
       const hasStarted = panel.hasStarted === true || panel.position !== null || position !== null
       const result = await events.updateOne(
-        { _id: eventId, [panelField]: { $elemMatch: { id: panelId, version } } },
+        {
+          _id: eventId,
+          [panelField]: { $elemMatch: { id: panelId, version } },
+          ...(user.role === 'admin' ? {} : liveDayFilter),
+        },
         { $set: { revision: randomUUID(), [`${panelField}.$.position`]: position, [`${panelField}.$.version`]: nextVersion, [`${panelField}.$.hasStarted`]: hasStarted } },
       )
-      if (!result.matchedCount) return reply(res, 409, { message: 'This queue changed. Reload it before publishing.' })
+      if (!result.matchedCount) {
+        if (user.role !== 'admin' && getActiveDay(await events.findOne({ _id: eventId })) !== day) {
+          return reply(res, 409, { message: `An admin must start Day ${day} before you can publish.` })
+        }
+        return reply(res, 409, { message: 'This queue changed. Reload it before publishing.' })
+      }
       return reply(res, 200, { panel: { ...panel, position, version: nextVersion } })
     } catch (error) {
       console.error('Round 2 queue request failed', error.name)

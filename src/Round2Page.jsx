@@ -150,9 +150,6 @@ function PanelCard({ panel, queue }) {
   const rows = [...(queue.current ? [queue.current] : []), ...queue.next]
   return <article className="round2-panel">
     <header className="round2-panel-heading">
-      <div className="round2-panel-label">
-        <span className="round2-panel-code round2-label">{panel.label}</span>
-      </div>
       <h2>{panel.title}</h2>
     </header>
     <div className="round2-panel-content">
@@ -253,6 +250,8 @@ export function Round2StaffPage() {
     try {
       await queueRequest({ method: 'POST', body: { username: fields.get('username'), password: fields.get('password') } })
       sessionActive.current = true
+      setAccount(undefined)
+      setRefreshError('')
       form.reset()
       reload()
     } catch (error) { setMessage(error.message || 'Unable to sign in.') }
@@ -342,6 +341,13 @@ export function Round2StaffPage() {
   const group = round2PanelGroups.find((item) => item.panels.some((panel) => panel.id === panelId))
   const info = group?.panels.find((panel) => panel.id === panelId)
 
+  if (account === undefined && !refreshError) return <div className="track-detail ps-index round2-shell round2-signin">
+    <div className="round2-login">
+      <h1>Round 2 Dashboard</h1>
+      <p className="round2-login-subtitle" role="status">Checking your session…</p>
+    </div>
+  </div>
+
   if (!account) return <div className="track-detail ps-index round2-shell round2-signin">
     <form className="round2-login" onSubmit={signIn}>
       <h1>Volunteer Login</h1>
@@ -387,7 +393,8 @@ export function Round2StaffPage() {
         </button>}
       </div>
         {activePanel && info && availableDays.length > 0 ? <PanelEditor key={`${day}-${activePanel.id}`} panel={activePanel}
-          track={group} info={info} busy={busy} published={publishedVersion === activePanel.version} onPublish={publish} />
+          track={group} info={info} busy={busy} published={publishedVersion === activePanel.version}
+          publishLocked={account.role === 'volunteer' && account.activeDay !== day} onPublish={publish} />
           : <p className="round2-note">No teams are scheduled for this panel.</p>}
       </>}
     </div>
@@ -448,12 +455,13 @@ function PanelPicker({ panelIds, selected, onSelect, disabled }) {
   </details>
 }
 
-function PanelEditor({ panel, track, info, busy, published, onPublish }) {
+function PanelEditor({ panel, track, info, busy, published, publishLocked, onPublish }) {
   const [draft, setDraft] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const position = draft ? draft.position : panel.position
   const staleDraft = draft && draft.version !== panel.version
+  const publishDisabled = busy || saving || staleDraft || publishLocked || position === panel.position
   const complete = panel.position === panel.teams.length
   const leaders = getDuplicateTeamLeaders(panel)
 
@@ -464,6 +472,7 @@ function PanelEditor({ panel, track, info, busy, published, onPublish }) {
 
   async function save(event) {
     event.preventDefault()
+    if (publishDisabled) return
     setSaving(true)
     setError('')
     try {
@@ -501,9 +510,10 @@ function PanelEditor({ panel, track, info, busy, published, onPublish }) {
             disabled={busy || saving} onClick={() => selectPosition(panel.teams.length)}>{complete ? 'Panel complete' : 'Mark panel complete'}</button>
         </div>
         {error && <p className="round2-notice" role="alert">{error}</p>}
+        {publishLocked && <p className="round2-note" role="status">An admin must start this day before you can publish.</p>}
         {staleDraft && !saving && <p className="round2-notice" role="status">This panel changed. Select a team or status again before publishing.</p>}
         {published && position === panel.position && !error && <p className="round2-publish-status" role="status">Queue position updated.</p>}
-        <button className="td-button td-button--red round2-button round2-publish" disabled={busy || saving || staleDraft || position === panel.position}>
+        <button className="td-button td-button--red round2-button round2-publish" disabled={publishDisabled}>
           {saving ? 'Publishing…' : position === null ? 'Publish waiting status' : position === panel.teams.length ? 'Publish completion' : 'Publish current team'}
         </button>
       </form>

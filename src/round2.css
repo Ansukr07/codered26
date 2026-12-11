@@ -83,21 +83,6 @@
   pointer-events: none;
 }
 
-.round2-panel-label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .4rem .7rem;
-  color: #e3dcd4;
-}
-
-.round2-panel-code {
-  display: inline-block;
-  padding: .24rem .45rem;
-  background: var(--td-red-text);
-  color: #fff;
-}
-
 .round2-panel-heading h2 {
   margin-top: .65rem;
   font-family: LilGrotesk, Helvetica, sans-serif;
@@ -125,7 +110,7 @@
 
 .round2-panel > .round2-panel-heading h2 {
   max-width: 24ch;
-  margin-top: .75rem;
+  margin-top: 0;
   font-family: Valentine, Georgia, serif;
   font-size: clamp(1.75rem, 3vw, 2.65rem);
   font-weight: 400;
