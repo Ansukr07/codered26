@@ -143,14 +143,22 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
         const roundStarted = body.action === 'start-round'
         const activeDay = roundStarted ? day : null
         const filter = roundStarted
-          ? { [panelField]: { $elemMatch: { id: { $in: panelIds }, 'teams.0': { $exists: true } } } }
+          ? {
+              roundStarted: { $ne: true },
+              [panelField]: { $elemMatch: { id: { $in: panelIds }, 'teams.0': { $exists: true } } },
+            }
           : { roundStarted: true, activeDay: day === 1 ? { $in: [1, null] } : day }
         const result = await events.updateOne(
           { _id: eventId, ...filter },
           { $set: { roundStarted, activeDay, revision: randomUUID() } },
         )
         if (!result.matchedCount) {
-          return reply(res, 409, { message: roundStarted ? `Import a schedule for Day ${day} first.` : 'The public queue changed. Check which day is live.' })
+          if (!roundStarted) return reply(res, 409, { message: 'The public queue changed. Check which day is live.' })
+          const liveDay = getActiveDay(await events.findOne({ _id: eventId }))
+          const message = liveDay === day ? `Day ${day} is already live.`
+            : liveDay ? `Hide Day ${liveDay} before starting Day ${day}.`
+              : `Day ${day} could not start. Check its schedule and try again.`
+          return reply(res, 409, { message })
         }
         return reply(res, 200, { roundStarted, activeDay })
       }

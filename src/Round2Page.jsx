@@ -323,8 +323,11 @@ export function Round2StaffPage() {
     setBusy(true)
     setMessage('')
     try {
-      const { roundStarted, activeDay } = await queueRequest({ method: 'PUT', body: { day: account.day, action: account.roundStarted ? 'hide-round' : 'start-round' } })
-      setAccount((current) => current && { ...current, roundStarted, activeDay })
+      const { roundStarted, activeDay } = await queueRequest({
+        method: 'PUT',
+        body: { day: account.activeDay ?? account.day, action: account.activeDay ? 'hide-round' : 'start-round' },
+      })
+      setAccount((current) => current && { ...current, roundStarted: activeDay === current.day, activeDay })
       notifyQueueUpdate(roundStarted)
     } catch (error) { setMessage(error.message || 'Unable to change round visibility.') }
     finally { writing.current = false; setBusy(false); setRevision((value) => value + 1) }
@@ -379,8 +382,8 @@ export function Round2StaffPage() {
       <div className="round2-round-control">
         <p role="status">{account.activeDay ? `Day ${account.activeDay} is live on the public queue.` : 'The public queue is hidden.'}</p>
         {account.role === 'admin' && <button className="td-button td-button--red round2-button"
-          type="button" onClick={setRoundVisibility} disabled={busy || (!account.roundStarted && !account.panels.some((panel) => panel.teams.length))}>
-          {account.roundStarted ? 'Hide public queue' : `Start Day ${day}`}
+          type="button" onClick={setRoundVisibility} disabled={busy || (!account.activeDay && !account.panels.some((panel) => panel.teams.length))}>
+          {account.activeDay ? 'Hide public queue' : `Start Day ${day}`}
         </button>}
       </div>
         {activePanel && info && availableDays.length > 0 ? <PanelEditor key={`${day}-${activePanel.id}`} panel={activePanel}
