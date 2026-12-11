@@ -5,8 +5,12 @@ import './track-detail.css'
 import './track-problems.css'
 import './round2.css'
 
-async function queueRequest({ staff = false, method = 'GET', body, signal } = {}) {
-  const response = await fetch(`/api/round2${staff ? '?staff' : ''}`, {
+async function queueRequest({ staff = false, day, panelId, method = 'GET', body, signal } = {}) {
+  const query = new URLSearchParams()
+  if (staff) query.set('staff', '')
+  if (day) query.set('day', day)
+  if (panelId) query.set('panel', panelId)
+  const response = await fetch(`/api/round2${query.size ? `?${query}` : ''}`, {
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -23,7 +27,7 @@ async function queueRequest({ staff = false, method = 'GET', body, signal } = {}
   return result
 }
 
-const panelNotes = { waiting: 'Awaiting first team', complete: 'Panel complete', unscheduled: 'Schedule pending' }
+const panelNotes = { waiting: 'Awaiting first team', complete: 'Panel complete' }
 const queueUpdateChannel = 'codered-round2-queue'
 
 function notifyQueueUpdate(roundStarted) {
@@ -81,9 +85,9 @@ function TrackQueue({ track }) {
       refreshing = true
       const requestVersion = visibilityVersion
       try {
-        const { panels, roundStarted } = await queueRequest({ signal: controller.signal })
+        const { panels, roundStarted, activeDay } = await queueRequest({ signal: controller.signal })
         if (!controller.signal.aborted && requestVersion === visibilityVersion) {
-          setFeed({ panels: Object.fromEntries(panels.map((panel) => [panel.id, panel])), roundStarted, status: 'ready' })
+          setFeed({ panels: Object.fromEntries(panels.map((panel) => [panel.id, panel])), roundStarted, activeDay, status: 'ready' })
         }
       } catch {
         if (!controller.signal.aborted && requestVersion === visibilityVersion) {
@@ -102,9 +106,9 @@ function TrackQueue({ track }) {
       if (document.visibilityState === 'visible') void refresh()
     }
     channel?.addEventListener('message', (event) => {
-      if (event.data?.roundStarted === false) {
+      if (typeof event.data?.roundStarted === 'boolean') {
         visibilityVersion += 1
-        setFeed({ panels: {}, roundStarted: false, status: 'ready' })
+        setFeed({ panels: {}, status: event.data.roundStarted ? 'loading' : 'ready' })
       }
       void refresh()
     })
@@ -122,23 +126,28 @@ function TrackQueue({ track }) {
     }
   }, [])
 
-  const hasSchedule = track.panels.some((panel) => feed.panels[panel.id] && feed.panels[panel.id].status !== 'unscheduled')
+  const day = feed.activeDay ?? 1
+  const panels = track.panels.filter((panel) => {
+    const queue = feed.panels[panel.id]
+    return queue && queue.status !== 'unscheduled'
+  })
+  const hasSchedule = panels.length > 0
   return <>
     <p className={`round2-feed round2-feed--${feed.status === 'ready' && !hasSchedule ? 'pending' : feed.status}`} role="status">
       {feed.status === 'loading' ? 'Loading queue…' : feed.status === 'error'
         ? 'Live queue unavailable. Retrying…'
-        : !feed.roundStarted ? 'Round 2 has not started yet.' : (hasSchedule ? 'Live updates' : 'Schedule pending')}
+        : !feed.roundStarted ? 'Round 2 has not started yet.'
+          : hasSchedule ? `Day ${day} · Live updates` : `No teams are scheduled for Day ${day}.`}
     </p>
-    {feed.roundStarted && <div className="round2-grid">
-      {track.panels.map((panel) => <PanelCard key={panel.id} panel={panel}
-        queue={feed.panels[panel.id]} ready={feed.status === 'ready'} />)}
+    {feed.roundStarted && hasSchedule && <div className="round2-grid">
+      {panels.map((panel) => <PanelCard key={panel.id} panel={panel} queue={feed.panels[panel.id]} />)}
     </div>}
   </>
 }
 
-function PanelCard({ panel, queue, ready }) {
-  const note = queue ? panelNotes[queue.status] : ready && panelNotes.unscheduled
-  const rows = [...(queue?.current ? [queue.current] : []), ...(queue?.next ?? [])]
+function PanelCard({ panel, queue }) {
+  const note = panelNotes[queue.status]
+  const rows = [...(queue.current ? [queue.current] : []), ...queue.next]
   return <article className="round2-panel">
     <header className="round2-panel-heading">
       <div className="round2-panel-label">
@@ -147,7 +156,7 @@ function PanelCard({ panel, queue, ready }) {
       <h2>{panel.title}</h2>
     </header>
     <div className="round2-panel-content">
-      {note && <p className="round2-panel-status" data-status={queue?.status ?? 'unscheduled'}>{note}</p>}
+      {note && <p className="round2-panel-status" data-status={queue.status}>{note}</p>}
       {rows.length > 0 && <ul className="round2-team-list">
         {rows.map((team) => {
           const current = team === queue.current
@@ -171,6 +180,7 @@ function QueueTeamName({ name, leader }) {
 
 export function Round2StaffPage() {
   const [account, setAccount] = useState(undefined)
+  const [selectedDay, setSelectedDay] = useState(null)
   const [selectedId, setSelectedId] = useState('')
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -194,7 +204,7 @@ export function Round2StaffPage() {
       controller = request
       sessionCheck.current = request
       try {
-        const data = await queueRequest({ staff: true, signal: request.signal })
+        const data = await queueRequest({ staff: true, day: selectedDay, panelId: selectedId, signal: request.signal })
         if (request.signal.aborted) return
         sessionActive.current = true
         setAccount(data)
@@ -205,6 +215,8 @@ export function Round2StaffPage() {
           if (sessionActive.current) setMessage('Your session ended. Sign in again.')
           sessionActive.current = false
           setAccount(null)
+          setSelectedDay(null)
+          setSelectedId('')
           setRefreshError('')
         } else {
           setRefreshError(error.message || 'Unable to refresh the dashboard.')
@@ -228,7 +240,7 @@ export function Round2StaffPage() {
       window.removeEventListener('focus', refreshVisible)
       document.removeEventListener('visibilitychange', refreshVisible)
     }
-  }, [revision])
+  }, [revision, selectedDay, selectedId])
 
   async function signIn(event) {
     event.preventDefault()
@@ -253,6 +265,14 @@ export function Round2StaffPage() {
     setRevision((value) => value + 1)
   }
 
+  function selectQueue(panelId, day) {
+    setSelectedId(panelId)
+    setSelectedDay(day)
+    setMessage('')
+    setRefreshError('')
+    setPublishedVersion(null)
+  }
+
   async function signOut() {
     writing.current = true
     sessionCheck.current?.abort()
@@ -262,6 +282,7 @@ export function Round2StaffPage() {
       await queueRequest({ method: 'DELETE' })
       sessionActive.current = false
       setAccount(null)
+      setSelectedDay(null)
       setSelectedId('')
       setPublishedVersion(null)
     } catch { setMessage('Unable to sign out. Try again.') }
@@ -273,7 +294,7 @@ export function Round2StaffPage() {
     sessionCheck.current?.abort()
     setBusy(true)
     try {
-      const result = await queueRequest({ method: 'PUT', body: { panelId: panel.id, position, version: panel.version } })
+      const result = await queueRequest({ method: 'PUT', body: { day: account.day, panelId: panel.id, position, version: panel.version } })
       setAccount((current) => current && ({
         ...current,
         panels: current.panels.map((item) => item.id === result.panel.id ? result.panel : item),
@@ -284,6 +305,8 @@ export function Round2StaffPage() {
       if (error.status === 401) {
         sessionActive.current = false
         setAccount(null)
+        setSelectedDay(null)
+        setSelectedId('')
         setMessage('Your session ended. Sign in again.')
       }
       throw error
@@ -300,16 +323,21 @@ export function Round2StaffPage() {
     setBusy(true)
     setMessage('')
     try {
-      const { roundStarted } = await queueRequest({ method: 'PUT', body: { action: account.roundStarted ? 'hide-round' : 'start-round' } })
-      setAccount((current) => current && { ...current, roundStarted })
+      const { roundStarted, activeDay } = await queueRequest({ method: 'PUT', body: { day: account.day, action: account.roundStarted ? 'hide-round' : 'start-round' } })
+      setAccount((current) => current && { ...current, roundStarted, activeDay })
       notifyQueueUpdate(roundStarted)
     } catch (error) { setMessage(error.message || 'Unable to change round visibility.') }
     finally { writing.current = false; setBusy(false); setRevision((value) => value + 1) }
   }
 
-  const activePanel = account?.panels.find((panel) => panel.id === selectedId) || account?.panels[0]
-  const group = round2PanelGroups.find((item) => item.panels.some((panel) => panel.id === activePanel?.id))
-  const info = group?.panels.find((panel) => panel.id === activePanel.id)
+  const panelId = account?.panelId
+  const day = account?.day
+  const availableDays = account?.panelDays[panelId] ?? []
+  const loadingQueue = (selectedId && selectedId !== panelId)
+    || (availableDays.includes(selectedDay) && selectedDay !== day)
+  const activePanel = account?.panels.find((panel) => panel.id === panelId)
+  const group = round2PanelGroups.find((item) => item.panels.some((panel) => panel.id === panelId))
+  const info = group?.panels.find((panel) => panel.id === panelId)
 
   if (!account) return <div className="track-detail ps-index round2-shell round2-signin">
     <form className="round2-login" onSubmit={signIn}>
@@ -327,8 +355,9 @@ export function Round2StaffPage() {
       <header className="round2-dashboard-header">
         <div className="round2-dashboard-panel">
           <p className="ps-category">{account.role === 'admin' ? 'Admin control' : 'Volunteer control'}</p>
-          <h1>{info ? (info.label === 'Open challenge' ? info.label : `Panel ${info.number}`) : 'Round 2 Dashboard'}</h1>
-          {account.role === 'admin' && activePanel && info && <PanelPicker panels={account.panels} selected={info} onSelect={setSelectedId} />}
+          <h1>{info ? (info.shared ? info.title : info.label === 'Open challenge' ? info.label : `Panel ${info.number}`) : 'Round 2 Dashboard'}</h1>
+          {account.role === 'admin' && info && <PanelPicker panelIds={Object.keys(account.panelDays)} selected={info}
+            onSelect={(id) => selectQueue(id, day)} disabled={busy} />}
           {account.role === 'volunteer' && info && <div className="round2-assigned-panel">
             <p className="round2-label">{group.title}</p>
             <strong>{info.label} · {info.title}</strong>
@@ -341,21 +370,28 @@ export function Round2StaffPage() {
         </div>
       </header>
       {(message || refreshError) && <p className="round2-notice" role="alert">{message || refreshError}</p>}
+      {availableDays.length > 0 && <div className="round2-actions round2-day-switch" role="group" aria-label="Queue day">
+        {availableDays.map((option) => <button key={option} type="button" className="td-button round2-button"
+          aria-pressed={day === option} disabled={busy || Boolean(loadingQueue)}
+          onClick={() => selectQueue(panelId, option)}>Day {option}</button>)}
+      </div>}
+      {loadingQueue ? <p className="round2-note" role="status">{refreshError ? 'Retrying the queue…' : 'Loading queue…'}</p> : <>
       <div className="round2-round-control">
-        <p role="status">{account.roundStarted ? 'Round 2 is live.' : 'Round 2 is waiting to start. Team selections are hidden from the public queue.'}</p>
+        <p role="status">{account.activeDay ? `Day ${account.activeDay} is live on the public queue.` : 'The public queue is hidden.'}</p>
         {account.role === 'admin' && <button className="td-button td-button--red round2-button"
           type="button" onClick={setRoundVisibility} disabled={busy || (!account.roundStarted && !account.panels.some((panel) => panel.teams.length))}>
-          {account.roundStarted ? 'Hide public queue' : 'Start Round 2'}
+          {account.roundStarted ? 'Hide public queue' : `Start Day ${day}`}
         </button>}
       </div>
-        {activePanel && info ? <PanelEditor key={activePanel.id} panel={activePanel}
+        {activePanel && info && availableDays.length > 0 ? <PanelEditor key={`${day}-${activePanel.id}`} panel={activePanel}
           track={group} info={info} busy={busy} published={publishedVersion === activePanel.version} onPublish={publish} />
-          : <p className="round2-notice">No panel schedule is available for your account.</p>}
+          : <p className="round2-note">No teams are scheduled for this panel.</p>}
+      </>}
     </div>
   </div>
 }
 
-function PanelPicker({ panels, selected, onSelect }) {
+function PanelPicker({ panelIds, selected, onSelect, disabled }) {
   const pickerRef = useRef(null)
 
   useEffect(() => {
@@ -396,10 +432,10 @@ function PanelPicker({ panels, selected, onSelect }) {
     </summary>
     <div className="round2-picker-options" data-lenis-prevent="">
       {round2PanelGroups.map((group) => {
-        const options = group.panels.filter((panel) => panels.some((assigned) => assigned.id === panel.id))
+        const options = group.panels.filter((panel) => panelIds.includes(panel.id))
         return options.length > 0 && <section key={group.id} aria-label={group.title}>
           <p className="round2-label">{group.title}</p>
-          {options.map((panel) => <button key={panel.id} type="button" aria-current={selected.id === panel.id ? 'true' : undefined}
+          {options.map((panel) => <button key={panel.id} type="button" aria-current={selected.id === panel.id ? 'true' : undefined} disabled={disabled}
             onClick={() => { closePicker(pickerRef.current); onSelect(panel.id) }}>
             <span className="round2-label">{panel.label}</span><span>{panel.title}</span>
           </button>)}

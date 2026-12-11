@@ -1,11 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { MongoClient } from 'mongodb'
-import { getDuplicateTeamLeaders, round2PanelIds } from '../src/round2Panels.js'
+import { getDuplicateTeamLeaders, getRound2PanelIdsForDay, retiredRound2PanelIds, round2PanelIds } from '../src/round2Panels.js'
 
 export const eventId = 'round2'
 export const panelIdPattern = /^[a-z0-9][a-z0-9-]{0,39}$/
 export const usernamePattern = /^[a-z0-9][a-z0-9._-]{2,63}$/
 let connection
+
+export const panelFieldByDay = Object.freeze({ 1: 'panels', 2: 'day2Panels' })
+
+export function getActiveDay(event) {
+  return event?.roundStarted === true ? (event.activeDay ?? 1) : null
+}
 
 export async function queueDb(uri = process.env.CODERED_MONGODB_URI) {
   if (!uri) throw new Error('CODERED_MONGODB_URI is missing')
@@ -25,14 +31,18 @@ export async function closeQueueDb() {
   connection = undefined
 }
 
-export function preparePanels(input) {
+export function preparePanels(input, day = 1) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('Provide a JSON object keyed by panel ID.')
   }
-  const unknown = Object.keys(input).filter((id) => !round2PanelIds.includes(id))
+  const unknown = Object.keys(input).filter((id) => !round2PanelIds.includes(id) && !retiredRound2PanelIds.includes(id))
   if (unknown.length) throw new Error(`Unknown panel IDs: ${unknown.join(', ')}`)
 
-  return round2PanelIds.map((id) => {
+  const panelIds = getRound2PanelIdsForDay(day)
+  const unavailable = Object.keys(input).filter((id) => round2PanelIds.includes(id) && !panelIds.includes(id))
+  if (unavailable.length) throw new Error(`Panels unavailable on Day ${day}: ${unavailable.join(', ')}`)
+
+  return panelIds.map((id) => {
     const teams = Object.hasOwn(input, id) ? input[id] : []
     if (!Array.isArray(teams) || teams.length > 200 ||
       teams.some((team) => typeof team !== 'string' || !team.trim() || team.trim().length > 120)) {

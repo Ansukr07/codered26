@@ -4,7 +4,7 @@ import { getTrackResults } from '../src/resultsData.js'
 import { allTracks } from '../src/trackData.js'
 import { round2PanelGroups, round2PanelIds } from '../src/round2Panels.js'
 import { hashPassword } from '../server/round2-auth.js'
-import { closeQueueDb, eventId, preparePanels, queueDb, usernamePattern } from '../server/round2-store.js'
+import { closeQueueDb, eventId, panelFieldByDay, preparePanels, queueDb, usernamePattern } from '../server/round2-store.js'
 
 function draftSchedule() {
   const schedule = {}
@@ -14,8 +14,9 @@ function draftSchedule() {
     for (const panel of track.panels) schedule[panel.id] = []
     for (const team of teams) {
       const psNumber = team.ps?.match(/^PS\s+(\d+)\b/)?.[1]
-      const panel = psNumber ? track.panels.find((item) => item.number === psNumber)
-        : (track.panels.length === 1 ? track.panels[0] : undefined)
+      const [first] = track.panels
+      const panel = first.shared || (!psNumber && track.panels.length === 1) ? first
+        : track.panels.find((item) => item.number === psNumber)
       if (!panel) throw new Error(`Missing problem-statement assignment in ${track.title}.`)
       schedule[panel.id].push(team.name)
     }
@@ -23,16 +24,20 @@ function draftSchedule() {
   return schedule
 }
 
-async function importSchedule(filename) {
+async function importSchedule(filename, day = '1') {
   if (!filename) throw new Error('Provide the path to the approved panel schedule JSON.')
+  if (!['1', '2'].includes(day)) throw new Error('Use 1 or 2 for the schedule day.')
+  const panelField = panelFieldByDay[day]
   const content = (await readFile(filename, 'utf8')).replace(/^\uFEFF/, '')
   const schedule = JSON.parse(content)
-  const incoming = preparePanels(schedule)
+  const incoming = preparePanels(schedule, Number(day))
+  const incomingIds = new Set(incoming.map((panel) => panel.id))
   const db = await queueDb()
   const events = db.collection('events')
   const existing = await events.findOne({ _id: eventId })
-  const previous = new Map(existing?.panels.map((panel) => [panel.id, panel]))
-  const retired = existing?.panels.filter((panel) => !round2PanelIds.includes(panel.id)) ?? []
+  const savedPanels = existing?.[panelField] ?? []
+  const previous = new Map(savedPanels.map((panel) => [panel.id, panel]))
+  const retired = savedPanels.filter((panel) => !incomingIds.has(panel.id))
   const panels = incoming.map((panel) => {
     const saved = previous.get(panel.id)
     if (!saved) return panel
@@ -44,16 +49,16 @@ async function importSchedule(filename) {
 
   try {
     const revision = randomUUID()
-    if (!existing) await events.insertOne({ _id: eventId, revision, panels })
+    if (!existing) await events.insertOne({ _id: eventId, revision, [panelField]: panels })
     else {
-      const result = await events.updateOne({ _id: eventId, revision: existing.revision }, { $set: { revision, panels: [...panels, ...retired] } })
+      const result = await events.updateOne({ _id: eventId, revision: existing.revision }, { $set: { revision, [panelField]: [...panels, ...retired] } })
       if (!result.matchedCount) throw new Error('A queue changed during import. Retry with the latest schedule.')
     }
   } catch (error) {
     if (error.code === 11000) throw new Error('The schedule changed during import. Check its current state before retrying.')
     throw error
   }
-  console.log(`Imported ${panels.reduce((total, panel) => total + panel.teams.length, 0)} teams across ${panels.length} panels.`)
+  console.log(`Imported ${panels.reduce((total, panel) => total + panel.teams.length, 0)} teams across ${panels.length} panels for Day ${day}.`)
 }
 
 async function createStaff(role, username, panelId) {
