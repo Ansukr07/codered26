@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { endSession, passwordMatches, readSession, startSession } from '../server/round2-auth.js'
-import { eventId, panelIdPattern, publicPanel, queueDb, usernamePattern } from '../server/round2-store.js'
-import { round2PanelIds } from '../src/round2Panels.js'
+import { eventId, getActiveDay, panelFieldByDay, panelIdPattern, publicPanel, queueDb, usernamePattern } from '../server/round2-store.js'
+import { getRound2PanelIdsForDay, resolveRound2PanelId, round2PanelIds } from '../src/round2Panels.js'
 
 function reply(res, status, body) {
   res.statusCode = status
@@ -28,8 +28,9 @@ async function signedInUser(db, sessionId) {
   return db.collection('staff').findOne({ _id: session.username }, { projection: { passwordHash: 0 } })
 }
 
-function currentPanels(event) {
-  return (event?.panels ?? []).filter((panel) => round2PanelIds.includes(panel.id))
+function currentPanels(event, day) {
+  const panelIds = getRound2PanelIdsForDay(day)
+  return (event?.[panelFieldByDay[day]] ?? []).filter((panel) => panelIds.includes(panel.id))
 }
 
 export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
@@ -55,7 +56,12 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
     }
 
     const sessionId = readSession(req)
-    const staffRequest = method === 'GET' && new URL(req.url, `${protocol}://localhost`).searchParams.has('staff')
+    const params = new URL(req.url, `${protocol}://localhost`).searchParams
+    const staffRequest = method === 'GET' && params.has('staff')
+    const requestedDay = staffRequest ? params.get('day') : body?.day
+    if (requestedDay != null && ![1, 2, '1', '2'].includes(requestedDay)) {
+      return reply(res, 400, { message: 'Choose Day 1 or Day 2.' })
+    }
     if (staffRequest && !sessionId) return reply(res, 401, { message: 'Sign in to manage the queue.' })
 
     try {
@@ -64,8 +70,8 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
 
       if (method === 'GET' && !staffRequest) {
         const event = await events.findOne({ _id: eventId })
-        const roundStarted = event?.roundStarted === true
-        return reply(res, 200, { roundStarted, panels: roundStarted ? currentPanels(event).map(publicPanel) : [] })
+        const activeDay = getActiveDay(event)
+        return reply(res, 200, { roundStarted: activeDay !== null, activeDay, panels: activeDay ? currentPanels(event, activeDay).map(publicPanel) : [] })
       }
 
       if (method === 'POST') {
@@ -99,26 +105,54 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
 
       const user = await signedInUser(db, sessionId)
       if (!user) return reply(res, 401, { message: 'Sign in to manage the queue.' })
+      const assignedPanelId = resolveRound2PanelId(user.panelId)
 
       if (method === 'GET') {
         const event = await events.findOne({ _id: eventId })
-        const panels = currentPanels(event)
+        const activeDay = getActiveDay(event)
+        const preferredDay = Number(requestedDay ?? activeDay ?? 1)
+        const panelsByDay = { 1: currentPanels(event, 1), 2: currentPanels(event, 2) }
+        const panelIds = user.role === 'admin' ? round2PanelIds : round2PanelIds.filter((id) => id === assignedPanelId)
+        const panelDays = Object.fromEntries(panelIds.map((id) => [
+          id,
+          [1, 2].filter((day) => panelsByDay[day].some((panel) => panel.id === id && panel.teams.length > 0)),
+        ]))
+        const requestedPanel = resolveRound2PanelId(params.get('panel'))
+        const panelId = panelIds.includes(requestedPanel) ? requestedPanel
+          : panelIds.find((id) => panelDays[id].includes(preferredDay))
+            ?? panelIds.find((id) => panelDays[id].length)
+            ?? panelIds[0]
+        const availableDays = panelDays[panelId] ?? []
+        const day = availableDays.includes(preferredDay) ? preferredDay : (availableDays[0] ?? preferredDay)
         return reply(res, 200, {
           role: user.role,
-          roundStarted: event?.roundStarted === true,
-          panels: panels.filter((panel) => user.role === 'admin' || panel.id === user.panelId),
+          panelId,
+          panelDays,
+          day,
+          activeDay,
+          roundStarted: activeDay === day,
+          panels: panelsByDay[day].filter((panel) => user.role === 'admin' || panel.id === assignedPanelId),
         })
       }
 
+      const day = Number(requestedDay ?? 1)
+      const panelField = panelFieldByDay[day]
+      const panelIds = getRound2PanelIdsForDay(day)
       if (body?.action === 'start-round' || body?.action === 'hide-round') {
         if (user.role !== 'admin') return reply(res, 403, { message: 'Only an admin can change round visibility.' })
         const roundStarted = body.action === 'start-round'
+        const activeDay = roundStarted ? day : null
+        const filter = roundStarted
+          ? { [panelField]: { $elemMatch: { id: { $in: panelIds }, 'teams.0': { $exists: true } } } }
+          : { roundStarted: true, activeDay: day === 1 ? { $in: [1, null] } : day }
         const result = await events.updateOne(
-          roundStarted ? { _id: eventId, panels: { $elemMatch: { id: { $in: round2PanelIds }, 'teams.0': { $exists: true } } } } : { _id: eventId },
-          { $set: { roundStarted, revision: randomUUID() } },
+          { _id: eventId, ...filter },
+          { $set: { roundStarted, activeDay, revision: randomUUID() } },
         )
-        if (!result.matchedCount) return reply(res, 409, { message: 'Import a panel schedule before starting Round 2.' })
-        return reply(res, 200, { roundStarted })
+        if (!result.matchedCount) {
+          return reply(res, 409, { message: roundStarted ? `Import a schedule for Day ${day} first.` : 'The public queue changed. Check which day is live.' })
+        }
+        return reply(res, 200, { roundStarted, activeDay })
       }
 
       const { panelId, position, version } = body ?? {}
@@ -127,20 +161,20 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
         typeof version !== 'string' || !/^[a-f0-9-]{36}$/.test(version)) {
         return reply(res, 400, { message: 'Select a valid panel and team.' })
       }
-      if (user.role !== 'admin' && panelId !== user.panelId) {
+      if (user.role !== 'admin' && panelId !== assignedPanelId) {
         return reply(res, 403, { message: 'You can update only your assigned panel.' })
       }
-      if (!round2PanelIds.includes(panelId)) return reply(res, 404, { message: 'Panel not found.' })
+      if (!panelIds.includes(panelId)) return reply(res, 404, { message: 'Panel not scheduled for this day.' })
 
-      const event = await events.findOne({ _id: eventId, 'panels.id': panelId }, { projection: { 'panels.$': 1 } })
-      const panel = event?.panels[0]
+      const event = await events.findOne({ _id: eventId, [`${panelField}.id`]: panelId }, { projection: { [`${panelField}.$`]: 1 } })
+      const panel = event?.[panelField]?.[0]
       if (!panel) return reply(res, 404, { message: 'Panel not found.' })
       if (!panel.teams.length || (position !== null && position > panel.teams.length)) return reply(res, 400, { message: 'Team is outside this queue.' })
       const nextVersion = randomUUID()
       const hasStarted = panel.hasStarted === true || panel.position !== null || position !== null
       const result = await events.updateOne(
-        { _id: eventId, panels: { $elemMatch: { id: panelId, version } } },
-        { $set: { revision: randomUUID(), 'panels.$.position': position, 'panels.$.version': nextVersion, 'panels.$.hasStarted': hasStarted } },
+        { _id: eventId, [panelField]: { $elemMatch: { id: panelId, version } } },
+        { $set: { revision: randomUUID(), [`${panelField}.$.position`]: position, [`${panelField}.$.version`]: nextVersion, [`${panelField}.$.hasStarted`]: hasStarted } },
       )
       if (!result.matchedCount) return reply(res, 409, { message: 'This queue changed. Reload it before publishing.' })
       return reply(res, 200, { panel: { ...panel, position, version: nextVersion } })

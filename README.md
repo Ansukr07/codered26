@@ -18,17 +18,18 @@ See [SEO-PLAN.md](SEO-PLAN.md) for the audit, prioritized content and discovery 
 
 ## Round 2 judging queues
 
-The public six-track directory is at `/round2`. Startup Track opens a directory of its four startup tracks. Each of those tracks opens its own board with all its problem-statement panels. Admins and panel volunteers share the sign-in at `/admin`. Staff publish the presenting team or mark the panel complete.
+The public Round 2 track directory is at `/round2`. It lists Cassette Labs, Agnes AI, XP Robotics and Startup Track. Startup Track opens a directory of its four startup tracks. Each track board shows its problem-statement panels. Admins and panel volunteers share the sign-in at `/admin` and can switch between Day 1 and Day 2. Volunteers see their assigned panel. Each day has its own speaking order and progress. Only admins can choose which day goes live on the public queue.
 
 Set `CODERED_MONGODB_URI` in `.env.local` for local development and in the Vercel project environment for deployment. The server uses the `codered26_round2` database. The Vercel deployment needs the project root with `api/round2.js` as well as the generated static `dist` output.
 
 ```sh
 npm run round2:draft -- round2-schedule.json
-npm run round2:import -- round2-schedule.json
+npm run round2:import -- round2-schedule.json 1
+npm run round2:import -- round2-day2.json 2
 npm run round2:staff -- admin <username>
 npm run round2:staff -- volunteer <username> <panel-id>
 ```
 
-Generate the draft, then edit its team arrays into the approved speaking order before importing. The draft uses the Round 1 shortlist and includes a key for every panel. Empty arrays leave a panel pending. MyStartupWave assignments follow the PS numbers in Results. Later imports can update panels that have not started. Omitted panel keys keep their current schedule and queue position.
+Prepare one JSON file per day, keyed by panel ID, with teams in approved speaking order. Existing schedules and imports without a day argument are assigned to Day 1. Cassette Labs and MyStartupWave run on Day 1 only. XP Robotics and MyStartupWave each use a shared queue. Use `track-4-ps-01` and `mystartupwave-ps-01` as their respective keys. The draft uses the Round 1 shortlist and includes a key for every queue. Empty arrays leave a panel pending. Later imports can update panels that have not started. Omitted panel keys keep their current schedule and queue position for that day.
 
-Use the panel ID from the schedule JSON when creating a volunteer. Each account creation prints a generated password once. Share it privately with the account holder.
+Use the panel ID from the schedule JSON when creating a volunteer. Existing PS 02 volunteer accounts for XP Robotics and MyStartupWave can manage their track’s shared queue. Each account creation prints a generated password once. Share it privately with the account holder.

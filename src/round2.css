@@ -213,6 +213,16 @@
   max-width: 980px;
 }
 
+.round2-day-switch {
+  margin-bottom: .75rem;
+}
+
+.round2-shell .round2-day-switch .round2-button[aria-pressed="true"] {
+  border-color: var(--td-ink);
+  background: var(--td-ink);
+  color: var(--cream);
+}
+
 .round2-round-control {
   display: flex;
   align-items: center;
