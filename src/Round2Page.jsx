@@ -43,7 +43,7 @@ export function Round2Page({ track, onNavigate }) {
     <div className="ps-container">
       <Round2Header backHref={track?.parent?.path ?? (track ? '/round2' : '/')}
         backLabel={track?.parent?.title ?? (track ? 'All tracks' : 'Back to Home')}
-        category={links ? undefined : 'Round 2 Team Queue'}
+        category={track && !links ? `Track ${track.groups?.[0]?.numeral ?? track.numeral} / Round 2` : undefined}
         title={track?.title ?? 'Round 2 Team Queue'} />
       {links ? <TrackIndexList entries={links.map((entry) => ({ ...entry, titleId: `round2-title-${entry.id}` }))}
         heading={track ? 'Startup tracks' : 'Round 2 tracks'} headingId="round2-tracks-heading" onNavigate={onNavigate} /> : <TrackQueue track={track} />}
@@ -132,16 +132,20 @@ function TrackQueue({ track }) {
     return queue && queue.status !== 'unscheduled'
   })
   const hasSchedule = panels.length > 0
+  if (feed.status !== 'ready' || !feed.roundStarted || !hasSchedule) {
+    const waiting = feed.status === 'ready' && !feed.roundStarted
+    const title = feed.status === 'loading' ? 'Loading queue' : feed.status === 'error' ? 'Queue unavailable' : waiting ? 'Round 2 has not started yet' : `No teams scheduled for Day ${day}`
+    const detail = feed.status === 'loading' ? 'Checking the latest presentation order…' : feed.status === 'error' ? 'The live queue could not be reached. This page will retry automatically.' : waiting ? 'The presentation order will appear here when the day begins.' : 'There is no presentation queue for this track today.'
+    return <section className="ps-selection" aria-labelledby="round2-queue-heading" role="status">
+      <h2 id="round2-queue-heading" className="sr-only">Presentation queue</h2>
+      <div className="ps-empty results-empty"><strong>{title}</strong><p>{detail}</p></div>
+    </section>
+  }
   return <>
-    <p className={`round2-feed round2-feed--${feed.status === 'ready' && !hasSchedule ? 'pending' : feed.status}`} role="status">
-      {feed.status === 'loading' ? 'Loading queue…' : feed.status === 'error'
-        ? 'Live queue unavailable. Retrying…'
-        : !feed.roundStarted ? 'Round 2 has not started yet.'
-          : hasSchedule ? `Day ${day} · Live updates` : `No teams are scheduled for Day ${day}.`}
-    </p>
-    {feed.roundStarted && hasSchedule && <div className="round2-grid">
+    <p className="round2-feed round2-feed--ready" role="status">Day {day} · Live updates</p>
+    <div className="round2-grid">
       {panels.map((panel) => <PanelCard key={panel.id} panel={panel} queue={feed.panels[panel.id]} />)}
-    </div>}
+    </div>
   </>
 }
 
